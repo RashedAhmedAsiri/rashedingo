@@ -10,8 +10,12 @@ A free, pixel-art Spanish course that takes you from your first Spanish sounds t
 - **35-day path, A1 → C2**, with 4 short lessons a day: words, phrases, an interactive Grammar Lab, and listening/speaking practice.
 - **Interactive grammar.** Build verb tables, fill the gap, sort words into groups, and spot the mistake. Every answer explains why.
 - **Tap any Spanish word** to hear it and see its meaning.
+- **Grammar side quests** beside the path: short explanation cards with examples you can hear, then quick checks.
+- **Story conversations** with pixel characters, from ordering coffee to a tour of the Alhambra.
 - **Topic packs** beyond small talk: health, work, technology, science, money, news, travel, feelings, art and sport.
-- **Game feel.** Hearts, XP, streaks, a 60-second speed round, a mistakes review, sound effects and a falcon mascot that reacts to your answers.
+- **Arcade:** speed round, verb blaster, memory cards, picture hunt and spelling bee.
+- **Game feel.** Hearts, XP, streaks, daily quests, a day-and-night sky, sound effects and a falcon mascot that reacts to your answers.
+- **One language at a time:** choose English or Arabic for meanings and explanations.
 
 ## Run it
 
