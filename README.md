@@ -13,7 +13,6 @@ A free, pixel-art Spanish course that takes you from your first Spanish sounds t
 - **Grammar side quests** beside the path: short explanation cards with examples you can hear, then quick checks.
 - **Story conversations** with pixel characters, from ordering coffee to a tour of the Alhambra.
 - **Topic packs** beyond small talk: health, work, technology, science, money, news, travel, feelings, art and sport.
-- **Arcade:** speed round, verb blaster, memory cards, picture hunt and spelling bee.
 - **Game feel.** Hearts, XP, streaks, daily quests, a day-and-night sky, sound effects and a falcon mascot that reacts to your answers.
 - **One language at a time:** choose English or Arabic for meanings and explanations.
 

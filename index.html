@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rashedingo</title>
-<meta name="claude:search" content="Rashedingo is a free pixel-art Spanish course in the style of a gamified language-learning app, with English or Arabic translations, from a first lesson on Spanish sounds up to C2. A 35-day level map teaches words and phrases before testing them, with interactive grammar labs, grammar side quests beside the path and story conversations with pixel characters. It also has topic packs, an AI lesson maker, an arcade with speed round, verb blaster, memory cards, picture hunt and spelling bee, daily quests, a day-and-night sky and a falcon mascot.">
+<meta name="claude:search" content="Rashedingo is a free pixel-art Spanish course in the style of a gamified language-learning app, with English or Arabic translations, from a first lesson on Spanish sounds up to C2. A 35-day level map teaches words and phrases before testing them, with interactive grammar labs, grammar side quests beside the path, story conversations with pixel characters, and word cards that show the meaning and every form of any Spanish word. It also has topic packs, an AI lesson maker, daily quests, a day-and-night sky and a falcon mascot.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -70,7 +70,6 @@ button.pill{cursor:pointer}
 <nav class="tabs" role="tablist">
   <button role="tab" data-v="path" aria-selected="true" data-ar="المسار">Path</button>
   <button role="tab" data-v="topics" aria-selected="false" data-ar="المواضيع">Topics</button>
-  <button role="tab" data-v="arcade" aria-selected="false" data-ar="الألعاب">Arcade</button>
   <button role="tab" data-v="practice" aria-selected="false" data-ar="التدريب">Practice</button>
   <button role="tab" data-v="tutor" aria-selected="false" data-ar="المعلّم">Tutor</button>
 </nav>
@@ -136,13 +135,7 @@ input.t{width:100%;font:16px "Rubik",sans-serif;padding:12px;border:3px solid va
 .mem.up{background:var(--card);color:var(--ink)}.mem.got{background:#8fd9b9;color:#10322a}
 .cards.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 </style>
-<section id="v-arcade" class="view" hidden>
-  <div class="panel">
-    <h2 class="px" data-ar="صالة الألعاب">Arcade</h2>
-    <p data-ar="ألعاب سريعة بكل ما تعلمته. اجمع النقاط وحطّم أرقامك.">Quick games with everything you have learned. Earn XP and beat your best.</p>
-    <div class="packs" id="games"></div>
-  </div>
-</section>
+
 
 <section id="v-practice" class="view" hidden>
   <div class="panel">
@@ -822,7 +815,7 @@ abc:["kkk.kk..kk","k.k.k.k.k.","kkk.kk..k.","k.k.k.k.k.","k.k.kk..kk"]};
 const PERSON=["..hhhhhh..",".hhhhhhhh.",".hssssssh.",".skssssks.",".ssssssss.","..ssrrss..","...ssss...","..cccccc..",".cccccccc.","cccccccccc"];
 const HIJAB=["..hhhhhh..",".hhhhhhhh.",".hssssssh.",".hskssksh.",".hssssssh.",".hhsrrshh.",".hhhsshhh.","..hhhhhh..",".cccccccc.","cccccccccc"];
 const CHEER=[["¡Vamos!","Let's go!","هيا بنا!"],["¡Tú puedes!","You can do it!","أنت تستطيع!"],["Poco a poco se va lejos.","Little by little you go far.","شيئا فشيئا تصل بعيدا."],["¡Qué bien lo haces!","You are doing so well!","أداؤك رائع!"],["Un día más, un paso más.","One more day, one more step.","يوم آخر، خطوة أخرى."],["La práctica hace al maestro.","Practice makes perfect.","التمرين يصنع المعلّم."],["¡Hoy es un buen día para aprender!","Today is a good day to learn!","اليوم يوم جميل للتعلّم!"],["¿Una lección más?","One more lesson?","درس آخر؟"]];
-const DQ=[{id:'lessons',n:2,en:'Finish 2 lessons',ar:'أنهِ درسين'},{id:'xp',n:40,en:'Earn 40 XP',ar:'اجمع 40 نقطة خبرة'},{id:'game',n:1,en:'Play an arcade game',ar:'العب لعبة في الصالة'},{id:'gram',n:1,en:'Do a grammar quest or lab',ar:'أنجز مهمة أو مختبر قواعد'},{id:'story',n:1,en:'Finish a story',ar:'أكمل قصة'},{id:'combo',n:5,en:'Get 5 right in a row',ar:'أجب 5 مرات صحيحة متتالية'}];
+const DQ=[{id:'lessons',n:2,en:'Finish 2 lessons',ar:'أنهِ درسين'},{id:'xp',n:40,en:'Earn 40 XP',ar:'اجمع 40 نقطة خبرة'},{id:'gram',n:1,en:'Do a grammar quest or lab',ar:'أنجز مهمة أو مختبر قواعد'},{id:'story',n:1,en:'Finish a story',ar:'أكمل قصة'},{id:'combo',n:5,en:'Get 5 right in a row',ar:'أجب 5 مرات صحيحة متتالية'}];
 
 const PROPURL={};const prop=(k,w)=>{if(!PROPURL[k])PROPURL[k]=sprCanvas(PROPS[k],4).toDataURL();return`<img class="sp" src="${PROPURL[k]}" width="${w}" alt="">`};
 document.querySelectorAll('img[data-prop]').forEach(i=>{prop(i.dataset.prop,1);i.src=PROPURL[i.dataset.prop]});
@@ -977,7 +970,7 @@ let dbRef=null,rt=null;
 function save(){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}queueRemote()}
 function queueRemote(){if(!dbRef)return;clearTimeout(rt);rt=setTimeout(()=>{dbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},1200)}
 function bump(xp){const t=today();if(S.td!==t){S.td=t;S.tn=0}S.tn++;S.xp+=xp;if(S.last!==t){S.streak=S.last===yest()?S.streak+1:1;S.last=t}save()}
-function dqToday(){const t=today();if(!S.dq||S.dq.d!==t){let seed=[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);const ids=[];while(ids.length<3){seed=(seed*1103515245+12345)>>>0;const id=DQ[(seed>>>8)%DQ.length].id;if(!ids.includes(id))ids.push(id)}S.dq={d:t,ids,c:{},done:{}}}return S.dq}
+function dqToday(){const t=today();if(!S.dq||S.dq.d!==t||S.dq.ids.some(id=>!DQ.find(x=>x.id===id))){let seed=[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);const ids=[];while(ids.length<3){seed=(seed*1103515245+12345)>>>0;const id=DQ[(seed>>>8)%DQ.length].id;if(!ids.includes(id))ids.push(id)}S.dq={d:t,ids,c:{},done:{}}}return S.dq}
 function dqAdd(id,v,max){const q=dqToday();if(!q.ids.includes(id))return;q.c[id]=max?Math.max(q.c[id]||0,v):(q.c[id]||0)+v;const def=DQ.find(x=>x.id===id);if(!q.done[id]&&q.c[id]>=def.n){q.done[id]=1;S.xp+=10;setTimeout(()=>{toast(K(`Daily quest done: ${def.en}! +10 XP`,`أنجزت مهمة اليوم: ${def.ar}! +10 نقاط`));tone([[784,.1,0],[1047,.2,.1]])},700)}}
 const streakNow=()=>(S.last===today()||S.last===yest())?S.streak:0;
 const isDone=n=>S.done[n]!=null;
@@ -1021,7 +1014,7 @@ function render(){
  const mc=Object.keys(S.mist).filter(k=>S.mist[k]>0&&byKey[k]).length;
  $('#revInfo').textContent=mc?`${mc} item${mc>1?'s':''} waiting from your mistakes, plus a mix from what you have learned.`:([...ALLV].some(seen)?'No open mistakes. Review mixes words and sentences you have learned.':'Finish your first lesson to fill the review deck.');
  $('#gym').innerHTML=D.filter(d=>unlocked(d.n)).map(d=>`<button type="button" data-gym="${d.id}">${d.n} · ${esc(d.t)}</button>`).join('')+QUESTS.filter(q=>unlocked(q.at)).map(q=>`<button type="button" data-quest="${q.id}">${K('Quest','مهمة')} · ${T(q.t,q.ta)}</button>`).join('');
- renderGames();renderDQ();
+ renderDQ();
  renderTopics();renderWords();
 }
 const DECOS=['cactus','lantern','flowers','camel','tiles','palm'];
