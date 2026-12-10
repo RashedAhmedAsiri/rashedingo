@@ -9,7 +9,7 @@ A free, pixel-art Spanish course that takes you from your first Spanish sounds t
 - **Teach first, then test.** Every word and phrase is introduced (audio, picture, word-by-word breakdown) before you're asked about it.
 - **35-day path, A1 → C2**, with 4 short lessons a day: words, phrases, an interactive Grammar Lab, and listening/speaking practice.
 - **Interactive grammar.** Build verb tables, fill the gap, sort words into groups, and spot the mistake. Every answer explains why.
-- **Tap any Spanish word** to hear it and see its meaning.
+- **Tap any Spanish word** for a word card: its meaning in that sentence, el/la and plural for nouns, all adjective forms, and full verb tables in 7 tenses with the exact form highlighted. Press and hold any word button too.
 - **Grammar side quests** beside the path: short explanation cards with examples you can hear, then quick checks.
 - **Story conversations** with pixel characters, from ordering coffee to a tour of the Alhambra.
 - **Topic packs** beyond small talk: health, work, technology, science, money, news, travel, feelings, art and sport.

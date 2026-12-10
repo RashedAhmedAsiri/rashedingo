@@ -258,7 +258,16 @@ mark{background:var(--sun);color:#2a1410;padding:0 3px}
 .hop{animation:hop .5s steps(4)}.shake{animation:shake .4s steps(4)}
 @keyframes hop{40%{transform:translateY(-16px)}}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .w{border-bottom:3px dotted var(--teal);cursor:pointer}.w:hover{background:#13898a26}
-#pop{position:fixed;z-index:45;background:#2a1410;color:#fff6e3;border:3px solid var(--sun);padding:8px 12px;max-width:260px;display:flex;flex-direction:column;gap:2px;font-size:16px;box-shadow:0 4px 0 #000}
+#pop{position:fixed;z-index:45;background:#2a1410;color:#fff6e3;border:3px solid var(--sun);padding:12px 14px;width:min(350px,calc(100vw - 16px));max-height:72vh;overflow-y:auto;display:flex;flex-direction:column;gap:7px;font-size:16px;box-shadow:0 5px 0 #000}
+#pop.sheet{left:8px;right:8px;bottom:8px;top:auto;width:auto}
+#pop .pw{display:flex;align-items:center;gap:10px;padding-right:40px}#pop .pw b{font-size:25px}
+#pop .pclose{position:absolute;top:6px;right:6px;width:42px;height:42px;background:none;border:0;color:#fff6e3;font-size:18px;cursor:pointer}
+#pop small,#pop .note{color:#d9c4a3;font-size:14px}#pop .pm{font-size:18px}
+#pop .pv,#pop .pn{border-top:1px dashed #6b4a36;padding-top:7px}
+#pop .pph{font-size:21px}#pop .w{border-bottom-color:var(--sun)}
+.ptabs{display:flex;flex-wrap:wrap;gap:4px}.ptabs button{font:600 13px "Rubik",sans-serif;min-height:34px;padding:4px 8px;border:2px solid #6b4a36;background:#3a2219;color:#fff6e3;cursor:pointer}.ptabs button.on{background:var(--sun);color:#2a1410;border-color:var(--sun)}
+.ptb{width:100%;border-collapse:collapse;font-size:16px}.ptb td{padding:5px 6px;border-bottom:1px solid #4a3024}.ptb td:first-child{color:#d9c4a3;width:38%}.ptb td.hit{background:var(--sun);color:#2a1410;font-weight:700}
+.tile,.opt,.card,.slot,.mem{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #pop b{font-size:18px;color:var(--sun)}
 .opts{display:grid;gap:10px}
 .opt{font:600 18px "Rubik",sans-serif;text-align:left;min-height:56px;padding:10px 14px;border:3px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);cursor:pointer;display:flex;gap:12px;align-items:center}
@@ -844,14 +853,117 @@ function addLex(es,en,ar){es=(es||'').toLowerCase();if(!es||LEX[es])return;LEX[e
 const lexVocab=list=>list.forEach(v=>{const w=v.es.replace(/^(el|la|los|las|un|una) /,'');if(!w.includes(' '))addLex(w,v.en,v.ar)});
 lexVocab(ALLV);
 const hint=w=>{w=(w||'').toLowerCase();return LEX[w]||LEXN[strip(w)]||null};
-function wrapEs(s){return s.split(/\s+/).map(t=>{const m=t.match(/^([¿¡«"]*)(.*?)([?!.,;:»"]*)$/);const h=hint(m[2]);return esc(m[1])+(h?`<span class="w" tabindex="0" role="button" data-es="${esc(m[2])}" data-en="${esc(h.en)}" data-ar="${esc(h.ar)}">${esc(m[2])}</span>`:esc(m[2]))+esc(m[3])}).join(' ')}
+const sgOf=l=>/s$/.test(l)?(hint(l.slice(0,-1))?l.slice(0,-1):/es$/.test(l)&&hint(l.slice(0,-2))?l.slice(0,-2):null):null;
+const known=w=>{const l=(w||'').toLowerCase();return !!(hint(l)||sgOf(l)||(typeof VF!=='undefined'&&(VF[l]||NOUN[l]||ADJF[l])))};
+function wrapEs(s){return s.split(/\s+/).map(t=>{const m=t.match(/^([¿¡«"]*)(.*?)([?!.,;:»"]*)$/);const h=hint(m[2]);return esc(m[1])+(known(m[2])?`<span class="w" tabindex="0" role="button" data-es="${esc(m[2])}" data-en="${esc(h?h.en:'')}" data-ar="${esc(h?h.ar:'')}">${esc(m[2])}</span>`:esc(m[2]))+esc(m[3])}).join(' ')}
 function wrapEn(en,es){const cands=[...new Set(tok(es))];return en.split(/\s+/).map(t=>{const m=t.match(/^(["“']*)(.*?)([?!.,;:"”]*)$/);const c=m[2].toLowerCase();const hits=[];
  if(c&&c!=='to')for(const w of cands){const h=hint(w);if(!h)continue;const ws=h.en.toLowerCase().split(/[^a-z']+/);if(ws.includes(c)||ws.includes(c.replace(/s$/,''))||(c.endsWith('ing')&&ws.includes(c.slice(0,-3))))hits.push(w)}
- return esc(m[1])+(hits.length?`<span class="w" tabindex="0" role="button" data-es="${esc(hits.slice(0,3).join(' / '))}" data-en="${esc(m[2])}">${esc(m[2])}</span>`:esc(m[2]))+esc(m[3])}).join(' ')}
-function showPop(el){const p=$('#pop');p.innerHTML=`<b>${esc(el.dataset.es)}</b>${el.dataset.ar&&isAr()?AR(el.dataset.ar):`<span>${esc(el.dataset.en)}</span>`}`;p.hidden=false;const r=el.getBoundingClientRect();const pw=p.offsetWidth,ph=p.offsetHeight;let x=r.left+r.width/2-pw/2;x=Math.max(8,Math.min(innerWidth-pw-8,x));let y=r.bottom+8;if(y+ph>innerHeight-8)y=r.top-ph-8;p.style.left=x+'px';p.style.top=y+'px';say(el.dataset.es.split(' / ')[0])}
-document.addEventListener('click',ev=>{const w=ev.target.closest('.w');if(w){showPop(w);return}$('#pop').hidden=true},true);
+ return esc(m[1])+(hits.length?`<span class="w" tabindex="0" role="button" data-kind="en" data-es="${esc(hits.slice(0,3).join(' / '))}" data-en="${esc(m[2])}">${esc(m[2])}</span>`:esc(m[2]))+esc(m[3])}).join(' ')}
+
+/* ---------- Word cards: meaning in context + every form ---------- */
+const TNS=['pres','pret','impf','fut','cond','subj','isubj'];
+const TN={pres:['Present','المضارع','Present','مضارع'],pret:['Preterite (finished past)','الماضي البسيط','Past','ماضٍ'],impf:['Imperfect (used to / was …ing)','الماضي الناقص','Imperf.','ناقص'],fut:['Future','المستقبل','Future','مستقبل'],cond:['Conditional (would)','الشرطي','Would','شرطي'],subj:['Subjunctive','صيغة الشك','Subj.','شك'],isubj:['Past subjunctive','صيغة الشك الماضية','Past subj.','شك ماضٍ'],pp:['Participle','اسم المفعول'],ger:['Gerund (-ing)','اسم الفاعل (-ing)'],imp:['Command (tú)','الأمر (tú)']};
+const PRON=['yo','tú','él / ella','nosotros','vosotros','ellos'];
+const RPRON=['me','te','se','nos','os','se'];
+const ACC={a:'á',e:'é',i:'í',o:'ó',u:'ú'};
+const sp=x=>x.split(' ');
+const IRR={
+ser:{pres:'soy eres es somos sois son',pret:'fui fuiste fue fuimos fuisteis fueron',impf:'era eras era éramos erais eran',subj:'sea seas sea seamos seáis sean'},
+estar:{pres:'estoy estás está estamos estáis están',pret:'estuve estuviste estuvo estuvimos estuvisteis estuvieron',subj:'esté estés esté estemos estéis estén'},
+ir:{pres:'voy vas va vamos vais van',pret:'fui fuiste fue fuimos fuisteis fueron',impf:'iba ibas iba íbamos ibais iban',subj:'vaya vayas vaya vayamos vayáis vayan',ger:'yendo'},
+tener:{pres:'tengo tienes tiene tenemos tenéis tienen',pret:'tuve tuviste tuvo tuvimos tuvisteis tuvieron',f:'tendr',subj:'tenga tengas tenga tengamos tengáis tengan'},
+hacer:{pres:'hago haces hace hacemos hacéis hacen',pret:'hice hiciste hizo hicimos hicisteis hicieron',f:'har',subj:'haga hagas haga hagamos hagáis hagan',pp:'hecho'},
+poder:{pres:'puedo puedes puede podemos podéis pueden',pret:'pude pudiste pudo pudimos pudisteis pudieron',f:'podr',subj:'pueda puedas pueda podamos podáis puedan',ger:'pudiendo'},
+querer:{pres:'quiero quieres quiere queremos queréis quieren',pret:'quise quisiste quiso quisimos quisisteis quisieron',f:'querr',subj:'quiera quieras quiera queramos queráis quieran'},
+decir:{pres:'digo dices dice decimos decís dicen',pret:'dije dijiste dijo dijimos dijisteis dijeron',f:'dir',subj:'diga digas diga digamos digáis digan',pp:'dicho',ger:'diciendo'},
+venir:{pres:'vengo vienes viene venimos venís vienen',pret:'vine viniste vino vinimos vinisteis vinieron',f:'vendr',subj:'venga vengas venga vengamos vengáis vengan',ger:'viniendo'},
+poner:{pres:'pongo pones pone ponemos ponéis ponen',pret:'puse pusiste puso pusimos pusisteis pusieron',f:'pondr',subj:'ponga pongas ponga pongamos pongáis pongan',pp:'puesto'},
+saber:{pres:'sé sabes sabe sabemos sabéis saben',pret:'supe supiste supo supimos supisteis supieron',f:'sabr',subj:'sepa sepas sepa sepamos sepáis sepan'},
+haber:{pres:'he has ha hemos habéis han',pret:'hube hubiste hubo hubimos hubisteis hubieron',f:'habr',subj:'haya hayas haya hayamos hayáis hayan'},
+dar:{pres:'doy das da damos dais dan',pret:'di diste dio dimos disteis dieron',subj:'dé des dé demos deis den'},
+ver:{pres:'veo ves ve vemos veis ven',pret:'vi viste vio vimos visteis vieron',impf:'veía veías veía veíamos veíais veían',pp:'visto'},
+salir:{pres:'salgo sales sale salimos salís salen',f:'saldr',subj:'salga salgas salga salgamos salgáis salgan'},
+traer:{pres:'traigo traes trae traemos traéis traen',pret:'traje trajiste trajo trajimos trajisteis trajeron',subj:'traiga traigas traiga traigamos traigáis traigan',ger:'trayendo',pp:'traído'},
+caer:{pres:'caigo caes cae caemos caéis caen',pret:'caí caíste cayó caímos caísteis cayeron',subj:'caiga caigas caiga caigamos caigáis caigan',ger:'cayendo',pp:'caído'},
+leer:{pret:'leí leíste leyó leímos leísteis leyeron',ger:'leyendo',pp:'leído'},
+conocer:{pres:'conozco conoces conoce conocemos conocéis conocen',subj:'conozca conozcas conozca conozcamos conozcáis conozcan'},
+nacer:{pres:'nazco naces nace nacemos nacéis nacen',subj:'nazca nazcas nazca nazcamos nazcáis nazcan'},
+agradecer:{pres:'agradezco agradeces agradece agradecemos agradecéis agradecen',subj:'agradezca agradezcas agradezca agradezcamos agradezcáis agradezcan'},
+construir:{pres:'construyo construyes construye construimos construís construyen',pret:'construí construiste construyó construimos construisteis construyeron',subj:'construya construyas construya construyamos construyáis construyan',ger:'construyendo'},
+proteger:{pres:'protejo proteges protege protegemos protegéis protegen',subj:'proteja protejas proteja protejamos protejáis protejan'},
+vencer:{pres:'venzo vences vence vencemos vencéis vencen',subj:'venza venzas venza venzamos venzáis venzan'},
+actuar:{pres:'actúo actúas actúa actuamos actuáis actúan',subj:'actúe actúes actúe actuemos actuéis actúen'},
+enviar:{pres:'envío envías envía enviamos enviáis envían',subj:'envíe envíes envíe enviemos enviéis envíen'},
+seguir:{pres:'sigo sigues sigue seguimos seguís siguen',subj:'siga sigas siga sigamos sigáis sigan'},
+creer:{pret:'creí creíste creyó creímos creísteis creyeron',ger:'creyendo',pp:'creído'},
+abrir:{pp:'abierto'},escribir:{pp:'escrito'},volver:{pp:'vuelto'},devolver:{pp:'devuelto'},romper:{pp:'roto'},descubrir:{pp:'descubierto'}};
+const IMPT={venir:'ven',tener:'ten',hacer:'haz',decir:'di',salir:'sal',poner:'pon',ir:'ve',ser:'sé'};
+const SC={querer:'ie',perder:'ie',cerrar:'ie',pensar:'ie',entender:'ie',empezar:'ie',sentarse:'ie',nevar:'ie',arrepentirse:'ie',preferir:'ie',despertar:'ie',negar:'ie',poder:'ue',dormir:'ue',volver:'ue',devolver:'ue',mostrar:'ue',costar:'ue',contar:'ue',acostarse:'ue',aprobar:'ue',llover:'ue',sonar:'ue',volar:'ue',encontrar:'ue',soler:'ue',jugar:'ue',pedir:'i',repetir:'i',vestirse:'i',seguir:'i'};
+function conj(inf){
+ const refl=/se$/.test(inf)&&!IRR[inf]&&inf.length>4,base=refl?inf.slice(0,-2):inf,I=IRR[base]||{};
+ const ar=/ar$/.test(base),ir=/[ií]r$/.test(base),st=base.slice(0,-2),sc=SC[inf]||SC[base];
+ const last=(s,a,b)=>{const i=s.lastIndexOf(a);return i<0?s:s.slice(0,i)+b+s.slice(i+1)};
+ const S2=!sc?st:sc==='ie'?last(st,'e','ie'):sc==='i'?last(st,'e','i'):base==='jugar'?last(st,'u','ue'):last(st,'o','ue');
+ const S3=ir&&sc?(sc==='ue'?last(st,'o','u'):last(st,'e','i')):st;
+ const soft=s=>ar?s.replace(/c$/,'qu').replace(/g$/,'gu').replace(/z$/,'c'):s;
+ const f={};
+ f.pres=I.pres?sp(I.pres):[S2+'o',S2+(ar?'as':'es'),S2+(ar?'a':'e'),st+(ar?'amos':ir?'imos':'emos'),st+(ar?'áis':ir?'ís':'éis'),S2+(ar?'an':'en')];
+ f.pret=I.pret?sp(I.pret):ar?[soft(st)+'é',st+'aste',st+'ó',st+'amos',st+'asteis',st+'aron']:[st+'í',st+'iste',S3+'ió',st+'imos',st+'isteis',S3+'ieron'];
+ f.impf=I.impf?sp(I.impf):ar?['aba','abas','aba','ábamos','abais','aban'].map(e=>st+e):['ía','ías','ía','íamos','íais','ían'].map(e=>st+e);
+ const fs=I.f||base;f.fut=['é','ás','á','emos','éis','án'].map(e=>fs+e);f.cond=['ía','ías','ía','íamos','íais','ían'].map(e=>fs+e);
+ if(I.subj)f.subj=sp(I.subj);else{const ys=soft(/o$/.test(f.pres[0])?f.pres[0].slice(0,-1):st);const ns=soft(ir&&sc?S3:st);const E=ar?['e','es','e','emos','éis','en']:['a','as','a','amos','áis','an'];f.subj=E.map((e,i)=>(i===3||i===4?ns:ys)+e)}
+ const ps=f.pret[5].slice(0,-3);f.isubj=['ra','ras','ra','ramos','rais','ran'].map((e,i)=>(i===3?ps.replace(/([aeiou])$/,v=>ACC[v]):ps)+e);
+ f.pp=I.pp||st+(ar?'ado':/[aeo]$/.test(st)?'ído':'ido');
+ f.ger=I.ger||(ar?st+'ando':S3+'iendo');
+ f.imp=IMPT[base]||f.pres[2];
+ f.refl=refl;return f}
+const VERBS=[...new Set('llamarse estar ser tener hablar comprar cocinar tomar necesitar trabajar vivir leer dormir comer beber poder abrir levantarse ducharse acostarse relajarse desayunar gustar encantar ir estudiar visitar viajar llegar hacer haber ver terminar ganar perder conocer nacer decir venir querer poner traer jugar llover salir sonar caer correr explicar dar prestar devolver mostrar enviar aprender esperar pedir aprobar alegrar creer preocupar dudar olvidar llamar sentarse girar buscar saber pagar nevar prohibir fumar publicar construir costar meter intentar mejorar pasar agradecer responder adjuntar repetir quedar plantear vencer destacar actuar beneficiar firmar negociar contratar descargar guardar cambiar investigar subir proteger gastar cerrar votar reservar pesar volar enamorarse perdonar vender marcar entrenar empatar arrepentirse aprovechar molestar retrasar realizar escribir escuchar parar asegurar admitir negar contar preguntar añadir comentar seguir resultar entrar madrugar ayudar dejar alquilar descubrir vestirse soler ahorrar empezar pensar entender preferir odiar callarse ducharse acabar llevar volver ponerse equivocarse retrasarse quedarse firmar abordar plantearse sorprender cancelar'.split(' '))];
+const VF={},NOUN={},ADJF={},VOCES={};
+function addVerb(inf){if(!/^[a-zñáéíóú]+$/.test(inf)||!/(ar|er|ir|ír|arse|erse|irse)$/.test(inf))return;let f;try{f=conj(inf)}catch(e){return}
+ const put=(w,t,p)=>{w=w.toLowerCase();(VF[w]=VF[w]||[]);if(!VF[w].some(x=>x.inf===inf&&x.t===t&&x.p===p))VF[w].push({inf,t,p})};
+ TNS.forEach(t=>f[t].forEach((w,p)=>put(w,t,p)));put(f.pp,'pp',-1);put(f.ger,'ger',-1);put(f.imp,'imp',1);
+ if(f.refl){put(f.imp+'te','imp',1);put(inf,'inf',-1)}}
+const plural=w=>/[aeiouéó]$/.test(w)?w+'s':/z$/.test(w)?w.slice(0,-1)+'ces':/[áéíóú]n$/.test(w)?strip(w)+'es':w+'es';
+function addVocab(list){list.forEach(v=>{const e=v.es.toLowerCase();VOCES[e]=VOCES[e]||v;const m=e.match(/^(el|la) ([a-zñáéíóú]+)$/);if(m){const rec={g:m[1],sg:m[2],pl:plural(m[2])};NOUN[rec.sg]=NOUN[rec.sg]||rec;NOUN[rec.pl]=NOUN[rec.pl]||rec}else if(/^[a-zñáéíóú]+$/.test(e))addVerb(e)})}
+VERBS.forEach(addVerb);addVocab(ALLV);
+'alto cansado listo rico despierto orgulloso vivo atento tímido sano enfadado avergonzado caro barato seco lleno nuevo rojo blanco famoso sensato complejo rápido incompleto limpio bueno malo pequeño bajo largo necesario solicitado roto científico perfecto tranquilo enfermo nervioso contento ocupado difícil fácil grande feliz triste verde grave importante posible actual sensible exigente evidente reciente joven azul solar artificial universal igual'.split(' ').forEach(a=>{const forms=/o$/.test(a)?[a,a.slice(0,-1)+'a',a+'s',a.slice(0,-1)+'as']:[a,plural(a)];forms.forEach(x=>ADJF[x]=forms)});
+const infMean=inf=>{const v=VOCES[inf];if(v)return{en:v.en,ar:v.ar};const h=LEX[inf];return h||null};
+let POPW=null;
+function popHtml(word,ctx){const w=word.toLowerCase().replace(PUN,'').trim();
+ if(/\s/.test(w)){const v=VOCES[w];return`<div class="pw"><b>${esc(word)}</b><button class="play slow" data-play="${esc(word)}" aria-label="Play">▶</button></div>${v?`<div class="pm">${M(v)}</div>`:''}<div class="pph">${wrapEs(word)}</div><small class="note">${T('Tap any word above for its card.','اضغط أي كلمة أعلاه لترى بطاقتها.')}</small>`}
+ const h=ctx||hint(w);const vf=VF[w]||[];const n=NOUN[w];const a=ADJF[w];
+ let out=`<div class="pw"><b>${esc(word)}</b><button class="play slow" data-play="${esc(word)}" aria-label="Play">▶</button></div>`;
+ if(h)out+=`<div class="pm"><small>${K('Here','هنا')}:</small> ${isAr()&&h.ar?AR(h.ar):esc(h.en)}</div>`;
+ else{const sg=sgOf(w);if(sg&&!n){const hs=hint(sg);out+=`<div class="pm"><small>${K('Plural of','جمع')}</small> <b>${esc(sg)}</b>: ${isAr()&&hs.ar?AR(hs.ar):esc(hs.en)}</div>`}}
+ if(n)out+=`<div class="pn"><b>${n.g} ${esc(n.sg)}</b> · ${n.g==='el'?'los':'las'} ${esc(n.pl)} <small>${T(n.g==='el'?'masculine noun':'feminine noun',n.g==='el'?'اسم مذكر':'اسم مؤنث')}${w===n.pl?' · '+T('plural','جمع'):''}</small></div>`;
+ if(a)out+=`<div class="pn"><small>${T('Adjective forms','صيغ الصفة')}:</small> ${a.map(x=>x===w?`<mark>${esc(x)}</mark>`:esc(x)).join(' · ')}</div>`;
+ if(vf.length){const by={};vf.forEach(x=>{const k=x.inf+'|'+x.t;(by[k]=by[k]||{inf:x.inf,t:x.t,ps:[]}).ps.push(x.p)});const groups=Object.values(by);const g0=groups[0];
+  const lab=g=>`${esc(TN[g.t]?K(TN[g.t][0],TN[g.t][1]):g.t==='inf'?K('Infinitive','المصدر'):g.t)}${g.ps[0]>=0&&g.t!=='imp'?' · '+g.ps.map(p=>PRON[p]).join(' / '):''}`;
+  const im=infMean(g0.inf);
+  out+=`<div class="pv"><small>${T('Verb','فعل')}:</small> <b>${esc(g0.inf)}</b>${im?' · '+(isAr()&&im.ar?AR(im.ar):esc(im.en)):''}<br>${lab(g0)}${groups.length>1?`<br><small>${T('Also','أيضا')}: ${groups.slice(1,4).map(g=>`${esc(g.inf)} · ${lab(g)}`).join(' — ')}</small>`:''}</div>`;
+  POPW={inf:g0.inf,w,t:TNS.includes(g0.t)?g0.t:'pres'};out+=`<div id="ptab">${tabHtml()}</div>`}else POPW=null;
+ if(!h&&!n&&!a&&!vf.length&&!sgOf(w))out+=`<div class="pm note">${T('No card for this word yet.','لا توجد بطاقة لهذه الكلمة بعد.')}</div>`;
+ return out}
+function tabHtml(){const {inf,w,t}=POPW;const f=conj(inf);const pre=f.refl?RPRON:null;
+ return`<div class="ptabs">${TNS.map(x=>`<button type="button" data-tn="${x}" class="${x===t?'on':''}">${esc(K(TN[x][2],TN[x][3]))}</button>`).join('')}</div><table class="ptb">${f[t].map((v,i)=>`<tr><td>${PRON[i]}</td><td class="${v===w?'hit':''}">${pre?pre[i]+' ':''}${esc(v)}</td></tr>`).join('')}</table><small class="note">${T(TN[t][0],TN[t][1])} · ${K('Participle','اسم المفعول')}: ${esc(f.pp)} · ${K('Gerund','اسم الفاعل')}: ${esc(f.ger)} · ${K('Command','الأمر')}: ${esc(f.imp)}${f.refl?'te':''}</small>`}
+
+function placePop(el){const p=$('#pop');p.hidden=false;if(innerWidth<600){p.classList.add('sheet');p.style.left='';p.style.top='';return}p.classList.remove('sheet');const r=el.getBoundingClientRect();const pw=p.offsetWidth,ph=p.offsetHeight;let x=r.left+r.width/2-pw/2;x=Math.max(8,Math.min(innerWidth-pw-8,x));let y=r.bottom+8;if(y+ph>innerHeight-8)y=Math.max(8,r.top-ph-8);p.style.left=x+'px';p.style.top=y+'px'}
+function showPop(el,word){const p=$('#pop');const d=el.dataset||{};
+ if(d.kind==='en'){POPW=null;p.innerHTML=`<button class="pclose" aria-label="Close">✕</button><div class="pw"><b>${esc(d.en)}</b></div><div class="pph">${wrapEs(d.es.replace(/ \/ /g,' · '))}</div><small class="note">${T('Spanish words for this. Tap one for its card.','الكلمات الإسبانية لهذا المعنى. اضغط واحدة لترى بطاقتها.')}</small>`;placePop(el);return}
+ const w=word||d.es;const ctx=!word&&d.en?{en:d.en,ar:d.ar||''}:null;p.innerHTML=`<button class="pclose" aria-label="Close">✕</button>`+popHtml(w,ctx);placePop(el);say(w)}
+let lpT=null,lpBlock=false,lpXY=null;
+const lpWord=b=>(b.classList.contains('opt')||b.classList.contains('card')||b.classList.contains('mem'))?(b.dataset.es||''):b.textContent.trim();
+document.addEventListener('click',ev=>{if(lpBlock){lpBlock=false;ev.preventDefault();ev.stopPropagation();return}
+ const w=ev.target.closest('.w');if(w){ev.stopPropagation();showPop(w);return}
+ const tb=ev.target.closest('#pop [data-tn]');if(tb&&POPW){POPW.t=tb.dataset.tn;$('#ptab').innerHTML=tabHtml();return}
+ const pl=ev.target.closest('#pop [data-play]');if(pl){say(pl.dataset.play,true);return}
+ if(ev.target.closest('.pclose')){$('#pop').hidden=true;return}if(ev.target.closest('#pop'))return;$('#pop').hidden=true},true);
+document.addEventListener('pointerdown',ev=>{lpBlock=false;const b=ev.target.closest('.tile,.opt,.card,.slot,.mem');if(!b)return;const w=lpWord(b);if(!w)return;lpXY=[ev.clientX,ev.clientY];clearTimeout(lpT);lpT=setTimeout(()=>{lpBlock=true;showPop(b,w)},480)});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lpT)));
+document.addEventListener('pointermove',ev=>{if(lpXY&&Math.hypot(ev.clientX-lpXY[0],ev.clientY-lpXY[1])>10)clearTimeout(lpT)});
+document.addEventListener('contextmenu',ev=>{const b=ev.target.closest('.tile,.opt,.card,.slot,.mem,.w');if(!b)return;ev.preventDefault();clearTimeout(lpT);if(b.classList.contains('w'))showPop(b);else{const w=lpWord(b);if(w)showPop(b,w)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.classList&&ev.target.classList.contains('w')){ev.preventDefault();ev.stopPropagation();showPop(ev.target)}},true);
-addEventListener('scroll',()=>$('#pop').hidden=true,true);
+addEventListener('scroll',e=>{const t=e.target;if(t&&t.closest&&t.closest('#pop'))return;if(!$('#pop').classList.contains('sheet'))$('#pop').hidden=true},true);
 
 /* ---------- State ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -875,7 +987,7 @@ const unlocked=n=>n===1||isDone(n)||lesOf(String(n))>0||isDone(n-1);
 const curDay=()=>{for(const d of D)if(!isDone(d.n))return d.n;return D.length+1};
 const curUnit=()=>Math.min(UNITS.length-1,Math.floor((Math.min(curDay(),D.length)-1)/5));
 function seen(x){const need=x.t==='v'?(x.j<4?1:2):(x.j<2?2:plan(x.deck).length);return deckDone(x.deck)||lesOf(x.deck.id)>=need}
-function loadAI(){(S.ai||[]).forEach(r=>{if(!r||!r.id||DECKS['a'+r.id])return;try{const d=addDeck({id:'a'+r.id,kind:'ai',u:r.u|0,lv:r.lv,t:r.t,en:r.en,ta:r.ta},r.v,r.s,'a'+r.id);(r.g||[]).forEach(g=>addLex(g[0],g[1],g[2]));lexVocab(d.V)}catch(e){}})}
+function loadAI(){(S.ai||[]).forEach(r=>{if(!r||!r.id||DECKS['a'+r.id])return;try{const d=addDeck({id:'a'+r.id,kind:'ai',u:r.u|0,lv:r.lv,t:r.t,en:r.en,ta:r.ta},r.v,r.s,'a'+r.id);(r.g||[]).forEach(g=>addLex(g[0],g[1],g[2]));lexVocab(d.V);addVocab(d.V)}catch(e){}})}
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S={...S,...j}}catch(e){}
 fix();
 
@@ -923,7 +1035,7 @@ function packCard(d){const ls=lesOf(d.id),of=plan(d).length;return`<button class
 function renderTopics(){$('#packs').innerHTML=PK.map(packCard).join('');const ai=Object.values(DECKS).filter(d=>d.kind==='ai').reverse();$('#aipacks').innerHTML=ai.map(packCard).join('')}
 function renderWords(){const q=$('#wq').value.trim().toLowerCase();let h='',last=null;
  const list=ALLV.filter(w=>(w.deck.kind==='day'?unlocked(w.deck.n):lesOf(w.deck.id)>0)&&(!q||w.es.toLowerCase().includes(q)||w.en.toLowerCase().includes(q)||w.ar.includes(q)));
- list.forEach(w=>{if(w.deck!==last){last=w.deck;h+=`<div class="dayhead px">${w.deck.kind==='day'?'DAY '+w.deck.n:'TOPIC'} · ${esc(w.deck.t)}</div>`}h+=`<div class="wrow"><b>${esc(w.es)}</b><span>${M(w)}</span><button class="say" data-say="${esc(w.k)}" aria-label="Play ${esc(w.es)}">▶</button></div>`});
+ list.forEach(w=>{if(w.deck!==last){last=w.deck;h+=`<div class="dayhead px">${w.deck.kind==='day'?'DAY '+w.deck.n:'TOPIC'} · ${esc(w.deck.t)}</div>`}h+=`<div class="wrow"><b>${wrapEs(w.es)}</b><span>${M(w)}</span><button class="say" data-say="${esc(w.k)}" aria-label="Play ${esc(w.es)}">▶</button></div>`});
  $('#words').innerHTML=h||'<p class="note">No words match. Unlock more by finishing lessons.</p>';}
 
 /* ---------- Audio, dictation ---------- */
@@ -985,7 +1097,7 @@ const audio=t=>`<button class="play" data-play="${esc(t)}" aria-label="Play">▶
 const bubble=(html,face)=>`<div class="scene2"><img class="sp masc" src="${URL_[face||'falcon']}" alt=""><div class="bubble">${html}</div></div>`;
 const kick=(t,cls)=>`<p class="kick ${cls||''}" dir="auto">${t}</p>`;
 const ICONURL={};const pic=(it,w)=>{const k=PICT[it.es];if(!k)return'';if(!ICONURL[k])ICONURL[k]=sprCanvas(ICONS[k],8).toDataURL();return`<img class="sp" src="${ICONURL[k]}" width="${w}" alt="">`};
-function optsHtml(O,f){return`<div class="opts">${O.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd>${f==='es'?esc(o.es):`<span class="two"><span>${M(o)}</span></span>`}</button>`).join('')}</div>`}
+function optsHtml(O,f){return`<div class="opts">${O.map((o,i)=>`<button class="opt" data-i="${i}"${f==='es'?` data-es="${esc(o.es)}"`:''}><kbd>${i+1}</kbd>${f==='es'?esc(o.es):`<span class="two"><span>${M(o)}</span></span>`}</button>`).join('')}</div>`}
 function choose(B,O,onPick){let sel=-1;B.querySelectorAll('.opt,.card').forEach(b=>b.onclick=()=>{if(L.state!=='ans')return;sel=+b.dataset.i;SFX.tap();B.querySelectorAll('.opt,.card').forEach(x=>x.classList.toggle('sel',x===b));ready();onPick&&onPick(O[sel])});return()=>sel}
 function others(it,pool,f,n){const out=[];for(const x of shuf(pool)){if(out.length>=n)break;if(x.k!==it.k&&x[f]!==it[f]&&!out.some(o=>o[f]===x[f]))out.push(x)}return out}
 const near=it=>[...ALLS.filter(x=>x.k!==it.k&&(x.deck===it.deck||(it.deck.kind==='day'&&x.deck.kind==='day'&&x.deck.n<=it.deck.n&&x.deck.n>=it.deck.n-2))),...it.deck.V];
@@ -994,13 +1106,14 @@ const teach=(label)=>{L.has=()=>true;L.grade=()=>({ok:true,teach:true});foot('',
 function fillSent(sent,val){const [a,b]=sent.split('___');const w=x=>x.trim()?wrapEs(x.trim()):'';return`${w(a)}${a.endsWith(' ')?' ':''}<span class="blank" id="blk">${esc(val||'?')}</span>${b.startsWith(' ')?' ':''}${w(b)}`}
 
 const hl=x=>esc(x).replace(/\*([^*]+)\*/g,'<mark>$1</mark>');
+const hlw=x=>x.split(/\s+/).map(t=>{const m=t.replace(/\*/g,'').match(/^([¿¡«"]*)(.*?)([?!.,;:»"]*)$/);const c=m[2],h=hint(c);return known(c)?`<span class="w" tabindex="0" role="button" data-es="${esc(c)}" data-en="${esc(h?h.en:'')}" data-ar="${esc(h?h.ar:'')}">${hl(t)}</span>`:hl(t)}).join(' ');
 const npcB=(st,es,en,ar)=>`<div class="sb npc"><img class="sp" src="${npcImg(st)}" width="44" alt=""><div><b>${esc(st.who)}</b>${wrapEs(es)}<span class="sub">${T(en,ar)}</span></div></div>`;
 const meB=es=>`<div class="sb me"><div>${wrapEs(es)}</div><img class="sp" src="${URL_.falcon}" width="44" alt=""></div>`;
 function storyView(extra){const B=$('#lbody');B.innerHTML=kick(`${K('STORY','قصة')} · ${esc(L.arg.t)}`,'new')+`<div class="chat2">${L.log.join('')}</div>`+(extra||'');B.scrollTop=B.scrollHeight}
 function show(){const e=L.q[L.i];L.state='ans';prog();foot('','','Check',true);const B=$('#lbody');L.has=()=>false;L.grade=null;$('#pop').hidden=true;
  if(L.timed){$('#fb').textContent=`${L.correct} correct`;$('#lbtn').textContent='Skip';$('#lbtn').disabled=false}
  if(e.t==='qstep'){const {q,s:stp,i}=e;const [h,ha,te,ta,ex]=stp;
-  B.innerHTML=kick(`${K('SIDE QUEST','مهمة جانبية')} · ${i+1}/${q.steps.length}`,'new')+`<div class="q">${T(q.t,q.ta)}</div><div class="rule">${prop('scroll',44)}<h3 dir="auto">${T(h,ha)}</h3><p>${T(te,ta)}</p><div class="eg">${ex.map(([es,en,ar])=>`<div><span>${hl(es)}</span> <button class="play slow" data-play="${esc(es.replace(/\*/g,''))}" aria-label="Play">▶</button><span class="sub">${T(en,ar)}</span></div>`).join('')}</div></div>`;
+  B.innerHTML=kick(`${K('SIDE QUEST','مهمة جانبية')} · ${i+1}/${q.steps.length}`,'new')+`<div class="q">${T(q.t,q.ta)}</div><div class="rule">${prop('scroll',44)}<h3 dir="auto">${T(h,ha)}</h3><p>${T(te,ta)}</p><div class="eg">${ex.map(([es,en,ar])=>`<div><span>${hlw(es)}</span> <button class="play slow" data-play="${esc(es.replace(/\*/g,''))}" aria-label="Play">▶</button><span class="sub">${T(en,ar)}</span></div>`).join('')}</div></div>`;
   say(ex[0][0].replace(/\*/g,''));teach(i<q.steps.length-1?T('Got it? Continue.','فهمت؟ تابع.'):T('Now try it yourself.','الآن جرّبها بنفسك.'));return}
  if(e.t==='sline'){const [,es,en,ar]=e.l;L.log.push(npcB(L.arg,es,en,ar));storyView();say(es);teach(T('Tap Continue.','اضغط متابعة.'));return}
  if(e.t==='sq'){const [,qe,qa,opts,we,wa]=e.l;const O=shuf(opts).map(x=>({es:x,k:x}));storyView(`<div class="sask" dir="auto">${T(qe,qa)}</div>`+optsHtml(O,'es'));const sel=choose(B,O,o=>say(o.es));L.has=()=>sel()>=0;L.grade=()=>{L.log.push(meB(opts[0]));return{ok:O[sel()].es===opts[0],ans:opts[0],es:opts[0],why:we,wa,drill:1,story:1}};return}
@@ -1009,18 +1122,18 @@ function show(){const e=L.q[L.i];L.state='ans';prog();foot('','','Check',true);c
   const sel=choose(B,O,()=>{if(L.state==='ans')result(L.grade())});L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].es===right,ans:right,es:right});return}
  if(e.t==='mem'){const its=e.its;const cards=shuf(its.flatMap(it=>[{k:it.k,s:'es',it},{k:it.k,s:'m',it}]));let open=[],found=0,moves=0,lock=false;
   B.innerHTML=kick(K('MEMORY CARDS','بطاقات الذاكرة'))+`<div class="memg">${cards.map((c,i)=>`<button class="mem" data-i="${i}" aria-label="Card ${i+1}">?</button>`).join('')}</div><p class="note" id="mv"></p>`;
-  B.querySelectorAll('.mem').forEach(b=>b.onclick=()=>{if(lock||b.classList.contains('up')||L.state!=='ans')return;const c=cards[+b.dataset.i];b.classList.add('up');b.innerHTML=c.s==='es'?esc(c.it.es):M(c.it);if(c.s==='es')say(c.it.es);else SFX.tap();open.push(b);
-   if(open.length===2){moves++;const [a,b2]=open.map(x=>cards[+x.dataset.i]);if(a.k===b2.k&&a.s!==b2.s){open.forEach(x=>x.classList.add('got'));open=[];found++;L.correct++;L.combo++;L.maxc=Math.max(L.maxc,L.combo);tone([[700+found*60,.08,0,'triangle']]);if(found===its.length)setTimeout(()=>{if(L&&L.state==='ans')end(true)},700)}else{L.wrong++;L.combo=0;lock=true;const pair=open;open=[];setTimeout(()=>{pair.forEach(x=>{x.classList.remove('up');x.textContent='?'});lock=false},900)}
+  B.querySelectorAll('.mem').forEach(b=>b.onclick=()=>{if(lock||b.classList.contains('up')||L.state!=='ans')return;const c=cards[+b.dataset.i];b.classList.add('up');if(c.s==='es')b.dataset.es=c.it.es;b.innerHTML=c.s==='es'?esc(c.it.es):M(c.it);if(c.s==='es')say(c.it.es);else SFX.tap();open.push(b);
+   if(open.length===2){moves++;const [a,b2]=open.map(x=>cards[+x.dataset.i]);if(a.k===b2.k&&a.s!==b2.s){open.forEach(x=>x.classList.add('got'));open=[];found++;L.correct++;L.combo++;L.maxc=Math.max(L.maxc,L.combo);tone([[700+found*60,.08,0,'triangle']]);if(found===its.length)setTimeout(()=>{if(L&&L.state==='ans')end(true)},700)}else{L.wrong++;L.combo=0;lock=true;const pair=open;open=[];setTimeout(()=>{pair.forEach(x=>{x.classList.remove('up');delete x.dataset.es;x.textContent='?'});lock=false},900)}
     $('#mv').textContent=K(`Moves: ${moves}`,`المحاولات: ${moves}`)}});
   foot('',T('Flip two cards. Match each Spanish word with its meaning.','اقلب بطاقتين وطابق كل كلمة إسبانية مع معناها.'),'Check',true);return}
  if(e.t==='ph'){const it=e.it;const ic=new Set([PICT[it.es]]);const oth=shuf(ALLV.filter(x=>PICT[x.es])).filter(x=>{const k=PICT[x.es];if(ic.has(k))return false;ic.add(k);return true}).slice(0,5);const O=shuf([it,...oth]);
   B.innerHTML=kick(K('PICTURE HUNT','صيد الصور'))+`<div class="prompt">${audio(it.es)}<span>${T('Listen and tap the picture.','استمع واضغط على الصورة.')}</span></div><div class="cards c3">${O.map((o,i)=>`<button class="card" data-i="${i}" aria-label="Picture ${i+1}">${pic(o,72)}</button>`).join('')}</div>`;
   say(it.es);const sel=choose(B,O);L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].k===it.k,ans:it.es,es:it.es,mean:it});return}
  if(e.t==='word'){const it=e.it;const key=n1(it.es.replace(/^(el|la|los|las) /,'')).split(' ')[0];const ex=it.deck.S.find(s=>n1(s.es).split(' ').includes(key));
-  B.innerHTML=kick(K('NEW WORD','كلمة جديدة'),'new')+`<div class="teach">${pic(it,96)}<div class="es">${esc(it.es)}</div><div style="display:flex;gap:10px">${audio(it.es)}</div><div class="mean">${M(it)}</div>${ex?`<div class="ex">${wrapEs(ex.es)}<span class="sub">${M(ex)}</span></div>`:''}</div>`;
+  B.innerHTML=kick(K('NEW WORD','كلمة جديدة'),'new')+`<div class="teach">${pic(it,96)}<div class="es">${wrapEs(it.es)}</div><div style="display:flex;gap:10px">${audio(it.es)}</div><div class="mean">${M(it)}</div>${ex?`<div class="ex">${wrapEs(ex.es)}<span class="sub">${M(ex)}</span></div>`:''}</div>`;
   say(it.es);teach(T('Listen, then tap Continue.','استمع، ثم اضغط متابعة.'));return}
  if(e.t==='phrase'){const it=e.it;const parts=it.es.split(/\s+/).map(t=>{const c=t.replace(PUN,'');const h=hint(c);return`<span><b>${esc(c)}</b><small>${h?(isAr()&&h.ar?AR(h.ar):esc(h.en)):''}</small></span>`}).join('');
-  B.innerHTML=kick(K('NEW PHRASE','عبارة جديدة'),'new')+`<div class="teach"><div style="display:flex;gap:10px">${audio(it.es)}</div><div class="es" style="font-size:clamp(24px,5vw,34px)">${wrapEs(it.es)}</div><div class="brk">${parts}</div><div class="mean">${M(it)}</div></div><p class="note">${T('Tap any dotted word to hear it and see its meaning.','اضغط على أي كلمة منقّطة لتسمعها وترى معناها.')}</p>`;
+  B.innerHTML=kick(K('NEW PHRASE','عبارة جديدة'),'new')+`<div class="teach"><div style="display:flex;gap:10px">${audio(it.es)}</div><div class="es" style="font-size:clamp(24px,5vw,34px)">${wrapEs(it.es)}</div><div class="brk">${parts}</div><div class="mean">${M(it)}</div></div><p class="note">${T('Tap any dotted word for its meaning and every form. Press and hold any word button too.','اضغط أي كلمة منقّطة لترى معناها وكل صيغها، ويمكنك الضغط المطوّل على أي زر كلمة أيضا.')}</p>`;
   say(it.es);teach(T('Read it, listen, then tap Continue.','اقرأ واستمع، ثم اضغط متابعة.'));return}
  if(e.t==='snd'){const s=e.s;B.innerHTML=kick(K('SOUNDS OF SPANISH','أصوات الإسبانية'),'new')+`<div class="teach"><div class="sndbig">${esc(s.h)}</div><div class="mean">${T(s.en,s.ar)}</div><div class="exw">${s.ex.map(w=>`<button class="btn ghost sm" data-play="${esc(w)}">▶ ${esc(w)}</button>`).join('')}</div></div><p class="note">${T('Tap each word, listen and repeat it out loud.','اضغط كل كلمة، استمع وكررها بصوت عالٍ.')}</p>`;
   say(s.ex[0]);teach(T('Listen to every example, then Continue.','استمع إلى كل مثال، ثم اضغط متابعة.'));return}
@@ -1045,10 +1158,10 @@ function show(){const e=L.q[L.i];L.state='ans';prog();foot('','','Check',true);c
   B.querySelectorAll('.fixs .tile').forEach(b=>b.onclick=()=>{if(L.state!=='ans')return;sel=+b.dataset.i;SFX.tap();B.querySelectorAll('.fixs .tile').forEach(x=>x.style.background=x===b?'var(--sun)':'');ready()});
   L.has=()=>sel>=0;L.grade=()=>{const full=ws.map(w=>w.replace(PUN,'')===wrong?w.replace(wrong,right):w).join(' ');return{ok:ws[sel].replace(PUN,'')===wrong,ans:full,es:full,why,wa,drill:1,note:`Wrong word: ${wrong} → ${right}`}};return}
  if(e.t==='pic'){const it=e.it;const pool=ALLV.filter(x=>PICT[x.es]&&x.k!==it.k&&x.es!==it.es);const O=shuf([it,...shuf(pool).slice(0,3)]);
-  B.innerHTML=kick(K('WHICH ONE IS…?','أيّها…؟'))+`<div class="q">“${M(it)}”</div><div class="cards">${O.map((o,i)=>`<button class="card" data-i="${i}">${pic(o,72)}<span>${esc(o.es)}</span></button>`).join('')}</div>`;
+  B.innerHTML=kick(K('WHICH ONE IS…?','أيّها…؟'))+`<div class="q">“${M(it)}”</div><div class="cards">${O.map((o,i)=>`<button class="card" data-i="${i}" data-es="${esc(o.es)}">${pic(o,72)}<span>${esc(o.es)}</span></button>`).join('')}</div>`;
   const sel=choose(B,O,o=>say(o.es));L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].k===it.k,ans:it.es,es:it.es,mean:it});return}
  if(e.t==='mc'){const it=e.it;if(e.dir==='es'){const O=shuf([it,...others(it,ALLV.filter(x=>Math.abs(x.u-it.u)<=1),'en',3)]);
-   B.innerHTML=kick(L.timed?K('QUICK! WHAT DOES IT MEAN?','بسرعة! ماذا تعني؟'):K('WHAT DOES THIS MEAN?','ماذا تعني؟'))+bubble(`<span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${pic(it,48)}${esc(it.es)} ${L.timed?'':audio(it.es)}</span>`)+optsHtml(O,'en');if(L.kind!=='blitz')say(it.es);
+   B.innerHTML=kick(L.timed?K('QUICK! WHAT DOES IT MEAN?','بسرعة! ماذا تعني؟'):K('WHAT DOES THIS MEAN?','ماذا تعني؟'))+bubble(`<span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${pic(it,48)}${L.timed?esc(it.es):wrapEs(it.es)} ${L.timed?'':audio(it.es)}</span>`)+optsHtml(O,'en');if(L.kind!=='blitz')say(it.es);
    const sel=choose(B,O,L.timed?()=>{if(L.state==='ans')result(L.grade())}:null);L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].k===it.k,ans:it.en,ar:it.ar,es:it.es});return}
   const pool=(e.pool||[]).length>1?e.pool:[...learnedV(it.deck),...it.deck.V];const O=shuf([it,...others(it,pool,'es',3)]);
   B.innerHTML=kick(K('HOW DO YOU SAY THIS?','كيف تقول هذا؟'))+`<div class="q">“${M(it)}”</div>`+optsHtml(O,'es');const sel=choose(B,O,o=>say(o.es));L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].k===it.k,ans:it.es,es:it.es,mean:it});return}
@@ -1068,7 +1181,7 @@ function show(){const e=L.q[L.i];L.state='ans';prog();foot('','','Check',true);c
   say(it.es);if($('#rv'))$('#rv').onclick=()=>{$('#reveal').innerHTML=wrapEs(it.es)};const ti=$('#ti');ti.oninput=ready;setTimeout(()=>ti.focus(),50);
   L.has=()=>ti.value.trim().length>0;L.grade=()=>typed(ti.value,it);return}
  if(e.t==='match'){const its=e.its;const Lf=shuf(its),R=shuf(its);let a=null,left=its.length;
-  B.innerHTML=kick(K('TAP THE MATCHING PAIRS','صِل الأزواج المتطابقة'))+`<div class="pair"><div class="opts">${Lf.map(x=>`<button class="opt" data-k="${esc(x.k)}" data-s="l">${esc(x.es)}</button>`).join('')}</div><div class="opts">${R.map(x=>`<button class="opt" data-k="${esc(x.k)}" data-s="r"><span class="two"><span>${M(x)}</span></span></button>`).join('')}</div></div>`;
+  B.innerHTML=kick(K('TAP THE MATCHING PAIRS','صِل الأزواج المتطابقة'))+`<div class="pair"><div class="opts">${Lf.map(x=>`<button class="opt" data-k="${esc(x.k)}" data-s="l" data-es="${esc(x.es)}">${esc(x.es)}</button>`).join('')}</div><div class="opts">${R.map(x=>`<button class="opt" data-k="${esc(x.k)}" data-s="r"><span class="two"><span>${M(x)}</span></span></button>`).join('')}</div></div>`;
   B.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(L.state!=='ans')return;if(b.dataset.s==='l')say(byKey[b.dataset.k].es);else SFX.tap();if(!a||a.dataset.s===b.dataset.s){if(a)a.classList.remove('sel');a=b;b.classList.add('sel');return}
    if(a.dataset.k===b.dataset.k){[a,b].forEach(x=>{x.classList.remove('sel');x.classList.add('ok');x.disabled=true});a=null;tone([[700+left*60,.07,0,'triangle']]);if(--left===0)result({ok:true,ans:'All pairs matched'})}
    else{const x=a;[x,b].forEach(y=>{y.classList.remove('sel');y.classList.add('no')});SFX.bad();setTimeout(()=>[x,b].forEach(y=>y.classList.remove('no')),450);a=null}});
@@ -1171,9 +1284,10 @@ $('#mkform').addEventListener('submit',ev=>{ev.preventDefault();const t=$('#mkin
 /* ---------- Tutor ---------- */
 const TOPICS=[["Café en Madrid","ordering at a café in Madrid"],["Presentarte","introducing yourself and your family"],["En el aeropuerto","problems at the airport"],["Tu último viaje","telling a story about your last trip in the past tense"],["Entrevista de trabajo","a formal job interview using usted"],["Debate: teletrabajo","a C1-level debate on remote work with nuanced arguments"]];
 let topic=0,chat=[],busy=false;
+const botHtml=t=>t.split('\n').map(l=>/^\s*✏/.test(l)?esc(l):wrapEs(l)).join('<br>');
 $('#chips').innerHTML=TOPICS.map((t,i)=>`<button type="button" data-t="${i}" aria-pressed="${i===0}">${esc(t[0])}</button>`).join('');
 $('#chips').onclick=ev=>{const b=ev.target.closest('[data-t]');if(!b||busy)return;topic=+b.dataset.t;chat=[];$('#chips').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawChat();ask(true)};
-function drawChat(){$('#chat').innerHTML='';chat.forEach(m=>{const d=document.createElement('div');d.className='msg '+m.r;d.textContent=m.t;$('#chat').append(d)});$('#chat').scrollTop=1e6}
+function drawChat(){$('#chat').innerHTML='';chat.forEach(m=>{const d=document.createElement('div');d.className='msg '+m.r;if(m.r==='bot')d.innerHTML=botHtml(m.t);else d.textContent=m.t;$('#chat').append(d)});$('#chat').scrollTop=1e6}
 async function ask(opening){if(!smp||busy)return;busy=true;$('#tsend').disabled=true;
  const lv=UNITS[curUnit()].lv;
  const convo=chat.map(m=>(m.r==='me'?'Learner: ':'Tutor: ')+m.t).join('\n');
@@ -1183,7 +1297,7 @@ Conversation so far:
 ${convo||'(none yet)'}
 Write only the tutor's next message.`;
  const m={r:'bot',t:'…'};chat.push(m);drawChat();const el=$('#chat').lastElementChild;
- try{const res=await smp(prompt,{cache:false,modelTier:'quick',onText:({text})=>{el.textContent=text;$('#chat').scrollTop=1e6}});m.t=res.text.trim();el.textContent=m.t}
+ try{const res=await smp(prompt,{cache:false,modelTier:'quick',onText:({text})=>{el.textContent=text;$('#chat').scrollTop=1e6}});m.t=res.text.trim();el.innerHTML=botHtml(m.t)}
  catch(err){m.t=err&&err.code==='rate_limited'?'Demasiadas preguntas. Wait a minute and try again.':'The tutor could not answer just now.';el.textContent=m.t;if(err&&err.code==='not_granted'){$('#tnote').textContent='The tutor was not allowed in this view.'}}
  busy=false;$('#tsend').disabled=false}
 $('#tform').addEventListener('submit',ev=>{ev.preventDefault();const v=$('#tin').value.trim();if(!v||busy||!smp)return;chat.push({r:'me',t:v});$('#tin').value='';drawChat();ask(false)});
