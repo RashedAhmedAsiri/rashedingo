@@ -1,0 +1,20 @@
+# Rashedingo 🦅
+
+A free, pixel-art Spanish course that takes you from your first Spanish sounds to C2, with meanings and explanations in English or Arabic.
+
+دورة مجانية لتعلّم الإسبانية بأسلوب الألعاب، من أول الأصوات حتى مستوى C2، مع الشرح بالعربية أو الإنجليزية.
+
+## What's inside
+
+- **Teach first, then test.** Every word and phrase is introduced (audio, picture, word-by-word breakdown) before you're asked about it.
+- **35-day path, A1 → C2**, with 4 short lessons a day: words, phrases, an interactive Grammar Lab, and listening/speaking practice.
+- **Interactive grammar.** Build verb tables, fill the gap, sort words into groups, and spot the mistake. Every answer explains why.
+- **Tap any Spanish word** to hear it and see its meaning.
+- **Topic packs** beyond small talk: health, work, technology, science, money, news, travel, feelings, art and sport.
+- **Game feel.** Hearts, XP, streaks, a 60-second speed round, a mistakes review, sound effects and a falcon mascot that reacts to your answers.
+
+## Run it
+
+It is one HTML file with no build step. Open `index.html` in a browser, or serve it with GitHub Pages.
+
+Progress is saved in your browser. These extras only work when the page is opened as a Claude artifact: the AI tutor, the "any topic" lesson maker, speech-to-text for speaking practice, and progress syncing across devices. Everything else works anywhere.

@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rashedingo</title>
+<meta name="claude:search" content="Rashedingo is a free pixel-art Spanish course in the style of a gamified language-learning app, with English and Arabic translations, from a first lesson on Spanish sounds up to C2 mastery. Every word and phrase is taught before it is tested, grammar is learned in interactive labs (build verb tables, fill gaps, sort, spot the mistake), and every Spanish word can be tapped for its meaning. It has a 35-day level map, topic packs on health, work, technology, science, money, news, travel, feelings, art and sport, an AI lesson maker for any topic, a 60-second speed round, hearts, XP, streaks, sounds, a reacting falcon mascot and an AI conversation tutor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful retro game, warm and encouraging, a handheld cartridge you play every day.
+   IDEA: a sunset journey from Riyadh to Andalucía; the course is a winding level map and every lesson teaches before it tests.
+   PICTURE: pixel sunset with a palace and palms, falcon mascot that reacts; the level map and lesson screens are the working picture.
+   COLOUR and TYPE: sand ground, terracotta red, saffron, azulejo teal; Rubik for Latin and Arabic text alike: clean, round and readable; pixel art stays in the pictures only.
+   LAYOUT: scene header, sticky tabs, map column with a stats rail on wide screens, full-screen lesson overlay. */
+:root{color-scheme:light dark;--bg:light-dark(#f7e7c6,#1d0f0b);--ink:light-dark(#2a1410,#f7e7c6);--card:light-dark(#fff6e3,#2b1812);--mut:light-dark(#7a5a44,#c9ab88);--line:light-dark(#2a1410,#050201);--red:#d8432e;--sun:#ffc83d;--teal:#138a8a;--ok:light-dark(#d5f0e6,#123a33);--bad:light-dark(#fbd9d2,#4a1710)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Rubik",system-ui,sans-serif;overflow-x:clip}
+.px{font-family:"Rubik",system-ui,sans-serif;font-weight:700}
+.ar{font-family:"Rubik",system-ui,sans-serif;direction:rtl;unicode-bidi:isolate;font-weight:500}
+img.sp{image-rendering:pixelated;vertical-align:middle}
+.btn{font:600 17px/1.1 "Rubik",system-ui,sans-serif;min-height:48px;padding:12px 20px;background:var(--c,var(--red));color:#fff;border:3px solid var(--line);box-shadow:0 5px 0 var(--line);cursor:pointer;border-radius:0}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}.btn:disabled{background:#a8927a;cursor:not-allowed;opacity:.7}
+.btn.ghost{background:var(--card);color:var(--ink)}.btn.sm{min-height:44px;padding:8px 12px;font-size:15px}
+:focus-visible{outline:3px dashed var(--teal);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;height:230px;border-bottom:4px solid var(--line);overflow:hidden;background:#e86b35}
+#scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.brand{position:absolute;left:max(4vw,16px);bottom:16px;color:#fff6e3;text-shadow:3px 3px 0 #2a1410}
+.brand h1{margin:0;font-size:clamp(34px,6vw,54px);line-height:1.05;letter-spacing:.5px}
+.brand p{margin:8px 0 0;font-size:17px;font-weight:600}
+.pills{position:absolute;right:max(3vw,12px);top:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:flex;align-items:center;gap:6px;background:#2a1410e0;color:#fff6e3;border:3px solid #2a1410;padding:4px 10px;font:700 15px "Rubik",system-ui,sans-serif;white-space:nowrap;min-height:40px}
+button.pill{cursor:pointer}
+</style>
+<header class="hero">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="pills">
+    <span class="pill" title="Day streak"><img class="sp" data-sp="flame" width="21" height="24" alt=""><b id="pStreak">0</b></span>
+    <span class="pill" title="Total XP"><img class="sp" data-sp="star" width="21" height="21" alt=""><b id="pXp">0</b></span>
+    <button class="pill" id="mute" aria-pressed="false" title="Sound effects">SFX ON</button>
+    <button class="pill" id="lang" title="Language">عربي</button>
+  </div>
+  <div class="brand">
+    <h1 class="px">RASHEDINGO</h1>
+    <p data-ar="تعلّم الإسبانية · من الصفر إلى C2 · مجانا">Learn Spanish · beginner → C2 · free</p>
+  </div>
+</header>
+
+<style>
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;justify-content:center;padding:10px 12px;background:var(--bg);border-bottom:3px solid var(--line)}
+.tabs button{font:600 16px "Rubik",sans-serif;min-height:44px;padding:8px 18px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--sun);color:#2a1410;box-shadow:inset 0 -4px 0 #c98f12}
+.wrap{max-width:1100px;margin:0 auto;padding:20px max(4vw,14px) 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="path" aria-selected="true" data-ar="المسار">Path</button>
+  <button role="tab" data-v="topics" aria-selected="false" data-ar="المواضيع">Topics</button>
+  <button role="tab" data-v="practice" aria-selected="false" data-ar="التدريب">Practice</button>
+  <button role="tab" data-v="tutor" aria-selected="false" data-ar="المعلّم">Tutor</button>
+</nav>
+
+<div class="wrap">
+<main>
+<style>
+.unit{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--c);color:#fff;border:3px solid var(--line);box-shadow:0 5px 0 var(--line);padding:12px 14px;margin:30px 0 22px;align-self:stretch}
+.unit b{display:block;font-size:14px;margin-bottom:4px;opacity:.9}.unit span{font-weight:600;font-size:18px}
+.unit .btn{--c:#fff6e3;color:#2a1410;flex:none}
+.nodes{display:flex;flex-direction:column;align-items:center;gap:20px;--amp:90px}
+@media(max-width:600px){.nodes{--amp:56px}}
+.nw{transform:translateX(calc(var(--x)*var(--amp)));display:flex;flex-direction:column;align-items:center;gap:5px;position:relative}
+.node{width:74px;height:66px;border:3px solid var(--line);background:var(--c);color:#fff;box-shadow:0 7px 0 var(--line),inset 0 -7px 0 rgba(0,0,0,.25),inset 0 6px 0 rgba(255,255,255,.3);cursor:pointer;font:700 18px "Rubik",system-ui,sans-serif;display:grid;place-items:center}
+.node.lock{background:#b9a58c;color:#5d4b3a}
+.node.done{background:var(--sun);color:#2a1410}.node img{filter:drop-shadow(2px 2px 0 #2a1410)}
+.nw small{font-size:14px;color:var(--mut);font-weight:600;text-align:center}
+.pips{display:flex;gap:4px;margin-top:4px}.pips i{width:12px;height:8px;border:2px solid var(--line);background:var(--card)}.pips i.on{background:var(--sun)}
+.nw.cur .node{animation:bob .9s steps(2) infinite}
+.nw .buddy{position:absolute;left:calc(100% + 8px);top:4px}
+@keyframes bob{50%{transform:translateY(-6px)}}
+</style>
+<section id="v-path" class="view">
+  <div class="nodes" id="nodes"></div>
+</section>
+
+<style>
+.panel{background:var(--card);border:3px solid var(--line);box-shadow:0 6px 0 var(--line);padding:18px;margin-bottom:22px}
+.panel h2{font-size:21px;line-height:1.3;margin:0 0 12px}
+.words{display:grid;gap:6px;margin-top:12px}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 44px;gap:10px;align-items:center;padding:6px 0;border-bottom:2px dotted var(--mut)}
+.wrow span{color:var(--mut);display:flex;flex-direction:column}
+.say{width:44px;height:44px;border:3px solid var(--line);background:var(--teal);color:#fff;cursor:pointer;font-size:15px}
+input.t{width:100%;font:16px "Rubik",sans-serif;padding:12px;border:3px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0}
+.dayhead{margin:14px 0 2px;font-size:12px;color:var(--mut)}
+</style>
+<style>
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:6px}
+.pack{text-align:left;border:3px solid var(--line);background:var(--bg);color:var(--ink);box-shadow:0 5px 0 var(--line);padding:14px;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:4px}
+.pack b{font-size:19px}.pack .lvl{font:700 13px "Rubik",system-ui,sans-serif;color:var(--mut)}
+.pack.done{background:var(--sun);color:#2a1410}
+.mkrow{display:flex;gap:8px;flex-wrap:wrap}.mkrow input{flex:1 1 220px}
+</style>
+<section id="v-topics" class="view" hidden>
+  <div class="panel">
+    <h2 class="px" data-ar="حزم المواضيع">Topic packs</h2>
+    <p data-ar="إسبانية لكل مجالات الحياة. كل حزمة تعلّمك 8 كلمات و6 عبارات في 3 دروس قصيرة.">Spanish beyond small talk. Each pack teaches 8 words and 6 phrases in 3 short lessons.</p>
+    <div class="packs" id="packs"></div>
+  </div>
+  <div class="panel">
+    <h2 class="px" data-ar="أي موضوع">Any topic</h2>
+    <p data-ar="اكتب أي موضوع (الطب، الطبخ، تكتيكات كرة القدم، التاريخ الإسلامي، السيارات…) وسيبني Claude درسا بمستواك.">Type any subject (medicine, cooking, football tactics, Islamic history, cars…) and Claude builds a lesson at your level.</p>
+    <form class="mkrow" id="mkform"><input class="t" id="mkin" placeholder="e.g. at the pharmacy, space, coffee culture" aria-label="Topic" maxlength="80" autocomplete="off"><button class="btn" id="mkbtn" style="--c:var(--teal)" data-ar="أنشئ درسا">Create lesson</button></form>
+    <p class="note" id="mknote">Connecting…</p>
+    <div class="packs" id="aipacks"></div>
+  </div>
+</section>
+
+<section id="v-practice" class="view" hidden>
+  <div class="panel">
+    <h2 class="px" data-ar="الجولة السريعة">Speed round</h2>
+    <p data-ar="60 ثانية. اختر المعنى بأسرع ما يمكن من كل الكلمات التي تعلمتها.">60 seconds. Pick the meaning as fast as you can from every word you have learned.</p><p class="note" id="best"></p>
+    <button class="btn" id="blitzBtn" style="--c:#e07a14" data-ar="ابدأ الجولة السريعة">Start speed round</button>
+  </div>
+  <div class="panel">
+    <h2 class="px" data-ar="نادي القواعد">Grammar gym</h2>
+    <p data-ar="أعد مختبر القواعد التفاعلي لأي يوم وصلت إليه.">Replay the interactive grammar lab of any day you have reached.</p>
+    <div class="chips" id="gym"></div>
+  </div>
+  <div class="panel">
+    <h2 class="px" data-ar="مراجعة الأخطاء">Mistake review</h2>
+    <p id="revInfo" dir="auto">Words and sentences you miss land here. Clear them to lock them into memory.</p>
+    <button class="btn" id="revBtn" style="--c:var(--teal)" data-ar="ابدأ المراجعة">Start review</button>
+  </div>
+  <div class="panel">
+    <h2 class="px" data-ar="بنك الكلمات">Word bank</h2>
+    <input class="t" id="wq" type="search" placeholder="Search Spanish, English or Arabic…" aria-label="Search words">
+    <div class="words" id="words"></div>
+  </div>
+</section>
+
+<style>
+#chat{display:flex;flex-direction:column;gap:10px;min-height:260px;max-height:55vh;overflow-y:auto;padding:4px 2px 10px}
+.msg{max-width:85%;padding:10px 12px;border:3px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--sun);color:#2a1410}
+.msg.bot{align-self:flex-start;background:var(--bg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.chips button{font:600 15px "Rubik",sans-serif;min-height:44px;padding:6px 12px;border:3px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--teal);color:#fff}
+#tform{display:flex;gap:8px;margin-top:10px}#tform input{flex:1}
+.mic{width:48px;flex:none;border:3px solid var(--line);background:var(--red);color:#fff;cursor:pointer;font-weight:700}
+.mic.on{background:var(--teal)}
+.note{font-size:15px;color:var(--mut)}
+</style>
+<section id="v-tutor" class="view" hidden>
+  <div class="panel">
+    <h2 class="px" data-ar="دردشة مع راشدينغو">Charla with Rashedingo</h2>
+    <p data-ar="اختر مشهدا وتحدث بالإسبانية. يجيبك الصقر بمستواك ويصحح أخطاءك في سطر ✏️ مع شرح قصير.">Pick a scene and chat in Spanish. The falcon answers at your level and fixes your mistakes on a ✏️ line with a short explanation.</p>
+    <div class="chips" id="chips"></div>
+    <div id="chat" aria-live="polite"></div>
+    <form id="tform">
+      <input class="t" id="tin" placeholder="Escribe en español…" aria-label="Your message" autocomplete="off">
+      <button type="button" class="mic" id="tmic" hidden aria-label="Speak">MIC</button>
+      <button class="btn" id="tsend">Send</button>
+    </form>
+    <p class="note" id="tnote">Connecting the tutor…</p>
+  </div>
+</section>
+</main>
+
+<style>
+.goal{height:22px;border:3px solid var(--line);background:var(--bg);margin:8px 0}
+.goal i{display:block;height:100%;background:var(--sun);width:0}
+.lv{display:flex;gap:4px;margin:10px 0 4px}.lv span{flex:1;text-align:center;font:700 13px "Rubik",system-ui,sans-serif;padding:8px 0;border:3px solid var(--line);background:var(--bg)}
+.lv span.on{background:var(--teal);color:#fff}
+.big{font:700 25px "Rubik",system-ui,sans-serif;margin:4px 0}
+.rail p{margin:8px 0;font-size:16px}
+</style>
+<aside class="rail">
+  <div class="panel">
+    <h2 class="px" data-ar="اليوم">Today</h2>
+    <div class="big" id="gTxt">0 / 3</div>
+    <div class="goal"><i id="gBar"></i></div>
+    <p data-ar="الهدف اليومي: 4 دروس، كل درس نحو 4 دقائق. هذا يوم واحد على الخريطة: كلمات، عبارات، مختبر قواعد وتدريب.">Daily goal: 4 lessons, about 4 minutes each. That is one day on the map: words, phrases, a grammar lab and practice.</p>
+  </div>
+  <div class="panel">
+    <h2 class="px" data-ar="مستوى الدورة">Course level</h2>
+    <div class="lv" id="lv"></div>
+    <p id="lvTxt" dir="auto">Day 1 of 30</p>
+    <p class="note" data-ar="المسار يبدأ من أول الأصوات حتى C2. الإتقان الحقيقي يحتاج مئات الساعات من الاستخدام، فواصل مع المواضيع والمراجعة والجولات السريعة والمعلّم.">The path runs from your first sounds to C2. Real mastery takes hundreds of hours of use, so keep going with topic packs, review, speed rounds and the tutor.</p>
+    <p class="note" id="sync">Progress is saved in this browser.</p>
+  </div>
+</aside>
+</div>
+
+<style>
+#lesson{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.lhead{display:flex;align-items:center;gap:14px;max-width:760px;width:100%;margin:0 auto;padding:14px 16px}
+.x{width:44px;height:44px;border:3px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer;flex:none}
+.bar{flex:1;height:22px;border:3px solid var(--line);background:var(--card)}
+.bar i{display:block;height:100%;width:0;background:var(--sun);box-shadow:inset 0 5px 0 #ffe08a;transition:width .3s steps(5)}
+.hearts{display:flex;align-items:center;gap:6px;font:700 17px "Rubik",system-ui,sans-serif;flex:none}
+#lbody{overflow-y:auto;max-width:760px;width:100%;margin:0 auto;padding:8px 16px 24px}
+.kick{font:700 16px "Rubik",system-ui,sans-serif;line-height:1.5;color:var(--ink);margin:6px 0 14px}
+.kick.new{color:#9a3fb0}
+.q{font-size:clamp(22px,4vw,30px);font-weight:700;line-height:1.2;margin:6px 0 14px;text-wrap:balance}
+.sub{display:block;font-size:17px;color:var(--mut);margin-top:4px}
+.scene2{display:flex;align-items:flex-end;gap:12px;margin:4px 0 18px}
+.masc{width:78px;height:78px;flex:none}
+.bubble{position:relative;background:var(--card);border:3px solid var(--line);padding:12px 14px;font-size:21px;font-weight:600;flex:1}
+.bubble::before{content:"";position:absolute;left:-12px;bottom:16px;border:9px solid transparent;border-right-color:var(--line);border-left:0}
+.hop{animation:hop .5s steps(4)}.shake{animation:shake .4s steps(4)}
+@keyframes hop{40%{transform:translateY(-16px)}}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.w{border-bottom:3px dotted var(--teal);cursor:pointer}.w:hover{background:#13898a26}
+#pop{position:fixed;z-index:45;background:#2a1410;color:#fff6e3;border:3px solid var(--sun);padding:8px 12px;max-width:260px;display:flex;flex-direction:column;gap:2px;font-size:16px;box-shadow:0 4px 0 #000}
+#pop b{font-size:18px;color:var(--sun)}
+.opts{display:grid;gap:10px}
+.opt{font:600 18px "Rubik",sans-serif;text-align:left;min-height:56px;padding:10px 14px;border:3px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);cursor:pointer;display:flex;gap:12px;align-items:center}
+.opt kbd{font:700 14px "Rubik",system-ui,sans-serif;border:2px solid var(--mut);padding:3px 5px;color:var(--mut);flex:none}
+.opt .two{display:flex;flex-direction:column}.opt .two .ar{color:var(--mut);font-size:15px}
+.opt.sel{background:var(--sun);color:#2a1410}.opt.sel .ar{color:#2a1410}
+.opt.ok{background:#8fd9b9;color:#10322a}.opt.no{background:#f2a497}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{border:3px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--line);padding:14px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;font:600 19px "Rubik",sans-serif}
+.card.sel{background:var(--sun);color:#2a1410}
+.ansrow{min-height:64px;border-bottom:3px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:16px}
+.bankrow{display:flex;flex-wrap:wrap;gap:8px}
+.tile{font:600 18px "Rubik",sans-serif;min-height:46px;padding:8px 12px;border:3px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);cursor:pointer}
+.tile.used{background:var(--mut);color:transparent;box-shadow:none;pointer-events:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prompt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:3px solid var(--line);padding:12px 14px;margin-bottom:16px}
+.play{width:56px;height:56px;flex:none;border:3px solid var(--line);background:var(--teal);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 0 var(--line)}
+.slow{width:52px;height:44px;font-size:12px}
+.teach{background:var(--card);border:3px solid var(--line);box-shadow:0 6px 0 var(--line);padding:20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.teach .es{font-size:clamp(30px,6vw,44px);font-weight:700;line-height:1.1}
+.teach .mean{font-size:21px}.teach .mean .ar{display:block;font-size:20px;margin-top:4px}
+.ex{border-top:2px dotted var(--mut);padding-top:10px;margin-top:4px;font-size:17px;width:100%}
+.brk{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0}
+.brk span{border:2px solid var(--line);background:var(--bg);padding:6px 8px;display:flex;flex-direction:column;align-items:center;min-width:56px}
+.brk b{font-size:19px}.brk small{font-size:13px;color:var(--mut);line-height:1.2}
+.tipbox{background:var(--card);border:3px solid var(--line);padding:18px;font-size:19px}
+#lfoot{border-top:3px solid var(--line);background:var(--card)}
+#lfoot.ok{background:var(--ok)}#lfoot.bad{background:var(--bad)}
+.fin{max-width:760px;margin:0 auto;padding:14px 16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#fbw{display:flex;gap:12px;align-items:center;flex:1 1 300px}
+#fb{font-size:18px}#fb b{display:block;font:700 17px "Rubik",system-ui,sans-serif;margin-bottom:6px}
+#lfoot.ok #fb b{color:#0e6e55}#lfoot.bad #fb b{color:#b3301d}
+.endbox{text-align:center;padding:20px 0;position:relative}.endbox .stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.endbox .stats div{border:3px solid var(--line);background:var(--card);padding:12px 16px;min-width:120px}
+.endbox .stats b{display:block;font:700 21px "Rubik",system-ui,sans-serif;margin-top:6px}
+.conf{position:fixed;top:-12px;width:10px;height:10px;animation:fall 1.8s steps(12) forwards;z-index:25}
+@keyframes fall{to{transform:translateY(105vh) rotate(180deg)}}
+.heard{min-height:52px;border:3px dashed var(--mut);padding:10px;margin-top:12px}
+.ctab{display:grid;gap:8px;margin-bottom:16px}
+.crow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center}
+.crow span{font:700 15px "Rubik",system-ui,sans-serif;color:var(--mut)}
+.slot{min-height:48px;border:3px dashed var(--mut);background:var(--card);color:var(--ink);font:600 19px "Rubik",sans-serif;cursor:pointer;text-align:left;padding:6px 12px}
+.slot.next{border-color:var(--teal);border-style:solid}.slot.full{border-style:solid;border-color:var(--line);background:var(--sun);color:#2a1410}
+.slot.no{background:#f2a497;color:#3a0f08}.slot.ok{background:#8fd9b9;color:#10322a}
+.blank{display:inline-block;min-width:90px;border-bottom:4px solid var(--teal);text-align:center;color:var(--teal);padding:0 6px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:2px dotted var(--mut)}
+.srow b{font-size:19px}
+.bk{min-height:44px;min-width:84px;border:3px solid var(--line);background:var(--card);color:var(--ink);font:600 14px "Rubik",sans-serif;cursor:pointer;padding:4px 10px}
+.bk.on{background:var(--c,var(--teal));color:#fff}
+.fixs{display:flex;flex-wrap:wrap;gap:8px;font-size:22px}
+.rule{background:var(--card);border:3px solid var(--line);box-shadow:0 6px 0 var(--line);padding:18px}
+.rule .eg{border-top:2px dotted var(--mut);margin-top:12px;padding-top:10px;display:grid;gap:8px}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.mini span{border:2px solid var(--line);background:var(--bg);padding:6px;font-size:16px}.mini i{font-style:normal;color:var(--red);font-weight:700}
+.sndbig{font:700 clamp(34px,8vw,56px) "Rubik",system-ui,sans-serif;color:var(--red)}
+.exw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+</style>
+<div id="lesson" hidden role="dialog" aria-modal="true" aria-label="Lesson">
+  <div class="lhead">
+    <button class="x" id="lx" aria-label="Quit lesson">✕</button>
+    <div class="bar"><i id="lprog"></i></div>
+    <div class="hearts"><img class="sp" data-sp="heart" width="21" height="18" alt="Lives"><span id="lh">5</span></div>
+  </div>
+  <div id="lbody"></div>
+  <div id="lfoot"><div class="fin"><div id="fbw"><img id="fm" class="sp" width="56" height="56" alt="" hidden><div id="fb"></div></div><button class="btn" id="lbtn">Check</button></div></div>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;z-index:30;background:#1d0f0bb0;display:grid;place-items:center;padding:16px}
+#modal .panel{max-width:520px;width:100%;max-height:85vh;overflow-y:auto;margin:0}
+#mbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:#2a1410;color:#fff6e3;border:3px solid var(--sun);padding:10px 16px;max-width:90vw}
+</style>
+<div id="modal" hidden><div class="panel" role="dialog" aria-modal="true"><div id="mbody"></div><div id="mbtns"></div></div></div>
+<div id="toast" hidden></div>
+<div id="pop" hidden role="tooltip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const AR=t=>t?`<span class="ar" lang="ar">${esc(t)}</span>`:'';
+const isAr=()=>S.lang==='ar';
+const M=o=>o&&isAr()&&o.ar?AR(o.ar):esc(o&&o.en||'');
+const T=(en,ar)=>isAr()&&ar?AR(ar):esc(en);
+const K=(en,ar)=>isAr()?ar:en;
+
+/* ---------- Pixel sprites ---------- */
+const PAL={k:'#2a1410',b:'#8a4b2a',l:'#e8c48a',w:'#ffffff',y:'#ffc83d',r:'#d8432e',o:'#f08a2a',u:'#3d8fd6',c:'#9fdcf5',g:'#3a9a4a',s:'#f2c08f',d:'#6b6b78'};
+const SPR={
+falcon:["................",".....kkkkk......","....kbbbbbkk....","...kbbbbbbbbk...","...kbbwwbbbbyk..","...kbbwkbbbyyyk.","...kbbbbbbbkyk..","..kbllllbbbbkk..","..krrrrrrrrrk...","..kbllllllbbbk..","..kbllllllbbbbk.","..kbllllllbbbbk.","...kbllllbbbbk..","....kkkkkkkkk...",".....yk..yk.....",".....yy..yy....."],
+heart:[".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."],
+flame:["...r...","..rr...","..ror..",".royr..",".royyr.","royyyyr","royywyr",".rrrrr."],
+star:["...y...","...y...","yyyyyyy",".yyyyy.","..yyy..",".yy.yy.","y.....y"],
+lock:["..kkk..",".k...k.",".k...k.","kkkkkkk","kyyyyyk","kyykyyk","kyyyyyk","kkkkkkk"],
+note:["...kkkk","...k..k","...k..k",".kkk.kk","kkkkkkk",".kk..kk"]};
+SPR.wstar=SPR.star.map(r=>r.replace(/y/g,'w'));
+SPR.happy=SPR.falcon.map((r,i)=>i===4?"...kbbbkbbbbyk..":i===5?"...kbbkbkbbyyyk.":r);
+SPR.sad=SPR.falcon.map((r,i)=>i===4?"...kbbbbbbbbyk..":i===5?"...kbbkkbbbyyyk.":i===6?"...kbbcbbbbkyk..":r);
+function sprCanvas(g,s){const c=document.createElement('canvas');c.width=g[0].length*s;c.height=g.length*s;const x=c.getContext('2d');g.forEach((row,j)=>[...row].forEach((ch,i)=>{if(PAL[ch]){x.fillStyle=PAL[ch];x.fillRect(i*s,j*s,s,s)}}));return c}
+const URL_={};for(const k in SPR)URL_[k]=sprCanvas(SPR[k],3).toDataURL();
+const img=(k,w)=>`<img class="sp" src="${URL_[k]}" width="${w}" alt="">`;
+document.querySelectorAll('img[data-sp]').forEach(i=>i.src=URL_[i.dataset.sp]);
+
+/* ---------- Scene ---------- */
+function drawScene(){const c=$('#scene');const P=4;const W=Math.max(80,Math.round(c.clientWidth/P)),H=Math.max(40,Math.round(c.clientHeight/P));c.width=W;c.height=H;const x=c.getContext('2d');
+ const sky=['#b8362a','#d24e2f','#e86b35','#f38c42','#f9ad55','#fdcb72','#ffe19a'];const bh=Math.ceil(H*.78/sky.length);sky.forEach((col,i)=>{x.fillStyle=col;x.fillRect(0,i*bh,W,bh+1)});
+ const sx=Math.round(W*.42),sy=Math.round(H*.5),r=9;x.fillStyle='#fff3c9';for(let yy=-r;yy<=r;yy++){const w=Math.round(Math.sqrt(r*r-yy*yy));x.fillRect(sx-w,sy+yy,w*2,1)}
+ x.fillStyle='#ffe9b0';[[.12,.18],[.25,.1],[.6,.15],[.83,.08],[.7,.28]].forEach(([a,b])=>x.fillRect(Math.round(W*a),Math.round(H*b),1,1));
+ let h=H*.62;x.fillStyle='#a8432f';for(let i=0;i<W;i+=2){h+=(Math.sin(i*.37)+Math.sin(i*.11))*.9;h=Math.max(H*.5,Math.min(H*.72,h));x.fillRect(i,Math.round(h),2,H)}
+ const gy=Math.round(H*.8);x.fillStyle='#6e2a1c';x.fillRect(0,gy,W,H);x.fillStyle='#5a1f16';for(let i=0;i<W;i+=6)x.fillRect(i,gy+3+(i%12?0:2),3,1);
+ const palm=px=>{px=Math.round(px);x.fillStyle='#4a1d12';for(let j=0;j<16;j++)x.fillRect(px+(j>9?1:0),gy-j,2,1);x.fillStyle='#2f6b4a';const t=gy-16;[[-6,1],[-4,0],[-2,-1],[0,-1],[2,-1],[4,0],[6,1],[-7,2],[7,2],[-5,1],[5,1]].forEach(([a,b])=>x.fillRect(px+a,t+b,2,1));x.fillRect(px-1,t-1,4,2)};
+ palm(W*.1);if(W>120)palm(W*.58);
+ const bw=W<140?36:50,bx=W-bw-Math.round(W*.04),top=gy-18;x.fillStyle='#5a1f16';x.fillRect(bx,top,bw,20);
+ x.fillRect(bx-2,top-10,10,30);x.fillRect(bx+bw-8,top-10,10,30);
+ for(let i=0;i<10;i+=4){x.fillRect(bx-2+i,top-12,2,2);x.fillRect(bx+bw-8+i,top-12,2,2)}
+ for(let i=0;i<bw;i+=4)x.fillRect(bx+i,top-2,2,2);
+ x.fillStyle='#ffcf7a';for(let i=12;i<bw-12;i+=7){x.fillRect(bx+i,top+6,4,8);x.fillStyle='#5a1f16';x.fillRect(bx+i,top+6,1,1);x.fillRect(bx+i+3,top+6,1,1);x.fillStyle='#ffcf7a'}
+ x.fillRect(bx+1,top-4,2,4);x.fillRect(bx+bw-5,top-4,2,4);
+ x.drawImage(sprCanvas(SPR.falcon,1),bx+Math.round(bw/2)-8,top-17);
+}
+const ro=new ResizeObserver(drawScene);ro.observe($('#scene'));
+
+
+/* ---------- Course content (es=en=ar) ---------- */
+const UNITS=[
+ {n:"UNIT 1 · A1",t:"Survival Spanish",ta:"إسبانية النجاة",c:"#d8432e",lv:"A1"},
+ {n:"UNIT 2 · A2",t:"Everyday life",ta:"الحياة اليومية",c:"#e07a14",lv:"A2"},
+ {n:"UNIT 3 · B1",t:"Telling stories",ta:"رواية القصص",c:"#138a8a",lv:"B1"},
+ {n:"UNIT 4 · B1+",t:"Wishes & the subjunctive",ta:"الأمنيات وصيغة الشك",c:"#2f6fd6",lv:"B1+"},
+ {n:"UNIT 5 · B2",t:"Arguing & reporting",ta:"الجدال ونقل الكلام",c:"#9a3fb0",lv:"B2"},
+ {n:"UNIT 6 · C1",t:"Nuance, idioms & register",ta:"الدقة والتعابير والأسلوب",c:"#a3311f",lv:"C1"}];
+const RAW=[
+{t:"Saludos",tip:"Spanish opens questions and exclamations with ¿ and ¡. Nouns have gender: el (masculine) and la (feminine).",ta:"الإسبانية تفتح الأسئلة والتعجب بـ ¿ و ¡. للأسماء جنس: el للمذكر و la للمؤنث.",
+v:"hola=hello=مرحبا|adiós=goodbye=وداعا|gracias=thank you=شكرا|por favor=please=من فضلك|buenos días=good morning=صباح الخير|buenas noches=good night=تصبح على خير|perdón=sorry=عذرا|mucho gusto=nice to meet you=تشرفنا",
+s:"Hola, me llamo Rashed.=Hello, my name is Rashed.=مرحبا، اسمي راشد.|¿Cómo te llamas?=What is your name?=ما اسمك؟|Mucho gusto.=Nice to meet you.=تشرفنا.|¿Cómo estás?=How are you?=كيف حالك؟|Estoy bien, gracias.=I am fine, thanks.=أنا بخير، شكرا.|Hasta mañana.=See you tomorrow.=إلى اللقاء غدا."},
+{t:"Ser y origen",tip:"SER is for identity and origin: soy, eres, es, somos, sois, son. ¿De dónde eres? Soy de Arabia Saudí.",ta:"فعل SER للهوية والأصل: soy, eres, es, somos, sois, son.",
+v:"el hombre=the man=الرجل|la mujer=the woman=المرأة|el niño=the boy=الولد|la ciudad=the city=المدينة|el país=the country=البلد|el amigo=the friend=الصديق|el estudiante=the student=الطالب|el profesor=the teacher=المعلم",
+s:"Soy de Arabia Saudí.=I am from Saudi Arabia.=أنا من السعودية.|Ella es profesora.=She is a teacher.=هي معلمة.|Somos amigos.=We are friends.=نحن أصدقاء.|¿De dónde eres?=Where are you from?=من أين أنت؟|Él es muy alto.=He is very tall.=هو طويل جدا.|Ellos son estudiantes.=They are students.=هم طلاب."},
+{t:"Números y tener",tip:"TENER: tengo, tienes, tiene, tenemos, tenéis, tienen. Age and hunger use tener: Tengo 25 años. Tengo hambre.",ta:"فعل TENER (يملك): tengo, tienes, tiene, tenemos, tenéis, tienen. العمر والجوع يستخدمان tener.",
+v:"uno=one=واحد|dos=two=اثنان|tres=three=ثلاثة|diez=ten=عشرة|veinte=twenty=عشرون|cien=one hundred=مئة|el año=the year=السنة|el hermano=the brother=الأخ",
+s:"Tengo veinte años.=I am twenty years old.=عمري عشرون سنة.|Tienes dos hermanos.=You have two brothers.=لديك أخوان.|¿Cuántos años tienes?=How old are you?=كم عمرك؟|Ella tiene un perro.=She has a dog.=لديها كلب.|No tenemos tiempo.=We do not have time.=ليس لدينا وقت.|Tengo hambre.=I am hungry.=أنا جائع."},
+{t:"Comida y verbos -AR",tip:"Regular -AR verbs in the present: hablo, hablas, habla, hablamos, habláis, hablan.",ta:"الأفعال المنتظمة المنتهية بـ -AR في المضارع: hablo, hablas, habla, hablamos, habláis, hablan.",
+v:"el agua=the water=الماء|el pan=the bread=الخبز|la manzana=the apple=التفاحة|el café=the coffee=القهوة|el pollo=the chicken=الدجاج|el arroz=the rice=الأرز|comprar=to buy=يشتري|cocinar=to cook=يطبخ",
+s:"Hablo un poco de español.=I speak a little Spanish.=أتكلم القليل من الإسبانية.|Compramos pan cada día.=We buy bread every day.=نشتري الخبز كل يوم.|¿Cocinas arroz con pollo?=Do you cook rice with chicken?=هل تطبخ الأرز مع الدجاج؟|Ella toma café por la mañana.=She drinks coffee in the morning.=هي تشرب القهوة في الصباح.|Necesito agua, por favor.=I need water, please.=أحتاج ماء من فضلك.|Ellos trabajan en Madrid.=They work in Madrid.=هم يعملون في مدريد."},
+{t:"Estar y lugares",tip:"ESTAR is for location and temporary states: estoy, estás, está, estamos, estáis, están.",ta:"فعل ESTAR للمكان والحالات المؤقتة: estoy, estás, está, estamos, estáis, están.",
+v:"la casa=the house=البيت|la calle=the street=الشارع|el baño=the bathroom=الحمّام|el hotel=the hotel=الفندق|cerca=near=قريب|lejos=far=بعيد|aquí=here=هنا|cansado=tired=متعب",
+s:"¿Dónde está el baño?=Where is the bathroom?=أين الحمّام؟|El hotel está cerca.=The hotel is near.=الفندق قريب.|Estoy cansado hoy.=I am tired today.=أنا متعب اليوم.|Estamos en casa.=We are at home.=نحن في البيت.|La tienda está lejos de aquí.=The shop is far from here.=المتجر بعيد عن هنا.|¿Estás listo?=Are you ready?=هل أنت جاهز؟"},
+{t:"Verbos -ER / -IR",tip:"-ER: como, comes, come, comemos, coméis, comen. -IR: vivo, vives, vive, vivimos, vivís, viven.",ta:"تصريف -ER: como, comes, come, comemos, coméis, comen. وتصريف -IR: vivo, vives, vive, vivimos, vivís, viven.",
+v:"comer=to eat=يأكل|beber=to drink=يشرب|vivir=to live=يعيش|escribir=to write=يكتب|leer=to read=يقرأ|abrir=to open=يفتح|siempre=always=دائما|nunca=never=أبدا",
+s:"Vivo en Riad.=I live in Riyadh.=أعيش في الرياض.|Siempre leo antes de dormir.=I always read before sleeping.=دائما أقرأ قبل النوم.|Comemos a las dos.=We eat at two.=نأكل في الساعة الثانية.|Nunca bebo té.=I never drink tea.=لا أشرب الشاي أبدا.|Ella escribe un correo.=She writes an email.=هي تكتب بريدا إلكترونيا.|¿Puedes abrir la ventana?=Can you open the window?=هل يمكنك فتح النافذة؟"},
+{t:"La rutina",tip:"Reflexive verbs carry a pronoun: me levanto, te levantas, se levanta, nos levantamos, os levantáis, se levantan.",ta:"الأفعال الانعكاسية تحمل ضميرا: me levanto, te levantas, se levanta, nos levantamos, os levantáis, se levantan.",
+v:"levantarse=to get up=يستيقظ|ducharse=to shower=يستحم|vestirse=to get dressed=يرتدي ملابسه|acostarse=to go to bed=يذهب إلى السرير|temprano=early=مبكرا|tarde=late=متأخرا|el desayuno=breakfast=الفطور|la semana=the week=الأسبوع",
+s:"Me levanto a las seis.=I get up at six.=أستيقظ في السادسة.|Ella se ducha por la noche.=She showers at night.=هي تستحم في الليل.|Nos acostamos tarde.=We go to bed late.=ننام متأخرين.|¿A qué hora te levantas?=What time do you get up?=في أي ساعة تستيقظ؟|Desayuno temprano.=I have breakfast early.=أتناول الفطور مبكرا.|Los fines de semana me relajo.=On weekends I relax.=في عطلة نهاية الأسبوع أسترخي."},
+{t:"Gustos",tip:"GUSTAR works backwards: me gusta el café (one thing), me gustan los libros (several). Pronouns: me, te, le, nos, os, les.",ta:"فعل GUSTAR يعمل بالعكس: me gusta el café (شيء واحد)، me gustan los libros (عدة أشياء). الضمائر: me, te, le, nos, os, les.",
+v:"el libro=the book=الكتاب|la música=the music=الموسيقى|el fútbol=football=كرة القدم|viajar=to travel=يسافر|la película=the movie=الفيلم|encantar=to love (things)=يعشق (الأشياء)|odiar=to hate=يكره|el deporte=the sport=الرياضة",
+s:"Me gusta viajar.=I like to travel.=أحب السفر.|Nos encanta la música.=We love music.=نعشق الموسيقى.|¿Te gustan los deportes?=Do you like sports?=هل تحب الرياضات؟|A ella no le gusta el fútbol.=She does not like football.=هي لا تحب كرة القدم.|Me gustan las películas de acción.=I like action movies.=أحب أفلام الأكشن.|Les encanta leer.=They love to read.=هم يعشقون القراءة."},
+{t:"Planes",tip:"IR A + infinitive = going to: voy a estudiar, vas a comer, va a llover, vamos a viajar.",ta:"IR A + المصدر = سوف: voy a estudiar (سأدرس)، vamos a viajar (سنسافر).",
+v:"mañana=tomorrow=غدا|el viaje=the trip=الرحلة|la playa=the beach=الشاطئ|el avión=the plane=الطائرة|estudiar=to study=يدرس|visitar=to visit=يزور|el verano=the summer=الصيف|pronto=soon=قريبا",
+s:"Voy a estudiar mañana.=I am going to study tomorrow.=سأدرس غدا.|Vamos a la playa en verano.=We go to the beach in summer.=نذهب إلى الشاطئ في الصيف.|¿Vas a visitar España?=Are you going to visit Spain?=هل ستزور إسبانيا؟|Ella va a viajar en avión.=She is going to travel by plane.=ستسافر بالطائرة.|Van a llegar pronto.=They are going to arrive soon.=سيصلون قريبا.|¿Qué vas a hacer?=What are you going to do?=ماذا ستفعل؟"},
+{t:"Lo que has hecho",tip:"Present perfect: he, has, ha, hemos, habéis, han + participle (-ado / -ido). Irregular: hecho, dicho, visto, escrito, puesto, vuelto.",ta:"المضارع التام: he, has, ha, hemos, habéis, han + اسم المفعول (-ado / -ido). الشواذ: hecho, dicho, visto, escrito, puesto, vuelto.",
+v:"ya=already=بالفعل|todavía no=not yet=ليس بعد|hoy=today=اليوم|alguna vez=ever=من قبل|hecho=done=مُنجَز|visto=seen=مَرئي|dicho=said=مَقول|terminar=to finish=يُنهي",
+s:"Ya he comido.=I have already eaten.=لقد أكلت بالفعل.|¿Has estado en México alguna vez?=Have you ever been to Mexico?=هل سبق أن زرت المكسيك؟|Todavía no he terminado.=I have not finished yet.=لم أنتهِ بعد.|Hoy hemos trabajado mucho.=Today we have worked a lot.=اليوم عملنا كثيرا.|¿Qué has hecho?=What have you done?=ماذا فعلت؟|Nunca he visto la nieve.=I have never seen snow.=لم أرَ الثلج أبدا."},
+{t:"El pasado (regular)",tip:"Preterite -AR: hablé, hablaste, habló, hablamos, hablasteis, hablaron. -ER/-IR: comí, comiste, comió, comimos, comisteis, comieron.",ta:"الماضي البسيط لـ -AR: hablé, hablaste, habló, hablamos, hablasteis, hablaron. ولـ -ER/-IR: comí, comiste, comió, comimos, comisteis, comieron.",
+v:"ayer=yesterday=أمس|anoche=last night=ليلة أمس|el año pasado=last year=العام الماضي|llegar=to arrive=يصل|conocer=to meet=يتعرف على|nacer=to be born=يُولد|perder=to lose=يخسر|ganar=to win=يفوز",
+s:"Ayer hablé con mi madre.=Yesterday I spoke with my mother.=أمس تكلمت مع أمي.|Anoche comimos en un restaurante.=Last night we ate at a restaurant.=ليلة أمس أكلنا في مطعم.|Nací en 2001.=I was born in 2001.=وُلدت في 2001.|¿Ganaste el partido?=Did you win the match?=هل فزت بالمباراة؟|Perdieron el tren.=They missed the train.=فاتهم القطار.|La conocí el año pasado.=I met her last year.=تعرفت عليها العام الماضي."},
+{t:"El pasado (irregular)",tip:"Key irregular preterites: fui (ir and ser), tuve, hice, estuve, pude, puse, dije, vine, quise, traje.",ta:"أهم أفعال الماضي الشاذة: fui (ir و ser)، tuve، hice، estuve، pude، puse، dije، vine، quise، traje.",
+v:"ir=to go=يذهب|hacer=to do / make=يفعل / يصنع|poder=to be able=يستطيع|decir=to say=يقول|venir=to come=يأتي|querer=to want=يريد|poner=to put=يضع|traer=to bring=يُحضر",
+s:"Fui a Granada en marzo.=I went to Granada in March.=ذهبت إلى غرناطة في مارس.|¿Qué hiciste el fin de semana?=What did you do on the weekend?=ماذا فعلت في عطلة نهاية الأسبوع؟|No pude dormir.=I could not sleep.=لم أستطع النوم.|Ella me dijo la verdad.=She told me the truth.=قالت لي الحقيقة.|Vinieron a la fiesta.=They came to the party.=جاؤوا إلى الحفلة.|Tuvimos un problema.=We had a problem.=كانت لدينا مشكلة."},
+{t:"Cuando era niño",tip:"The imperfect paints background, habits and descriptions: -aba for -AR, -ía for -ER/-IR. Irregular: era, iba, veía.",ta:"الماضي الناقص يصف الخلفية والعادات: -aba لأفعال -AR و -ía لأفعال -ER/-IR. الشواذ: era, iba, veía.",
+v:"de niño=as a child=في الطفولة|cada verano=every summer=كل صيف|antes=before=سابقا|el pueblo=the village=القرية|jugar=to play=يلعب|soler=to usually do=اعتاد أن|la abuela=the grandmother=الجدة|feliz=happy=سعيد",
+s:"De niño jugaba al fútbol.=As a child I played football.=في طفولتي كنت ألعب كرة القدم.|Mi abuela vivía en un pueblo.=My grandmother lived in a village.=كانت جدتي تعيش في قرية.|Antes era muy tímido.=I used to be very shy.=كنت خجولا جدا في السابق.|Cada verano íbamos a la playa.=Every summer we went to the beach.=كل صيف كنا نذهب إلى الشاطئ.|Hacía mucho calor.=It was very hot.=كان الجو حارا جدا.|Éramos muy felices.=We were very happy.=كنا سعداء جدا."},
+{t:"Contar historias",tip:"Imperfect sets the scene, preterite moves the story: Llovía (scene) cuando salí (event).",ta:"الماضي الناقص يرسم المشهد، والماضي البسيط يحرك القصة: Llovía (المشهد) cuando salí (الحدث).",
+v:"de repente=suddenly=فجأة|mientras=while=بينما|llover=to rain=تمطر|sonar=to ring=يرنّ|salir=to go out=يخرج|caerse=to fall=يسقط|entonces=then=ثم / لذلك|el teléfono=the phone=الهاتف",
+s:"Llovía cuando salí de casa.=It was raining when I left home.=كانت تمطر عندما خرجت من البيت.|Mientras cocinaba, sonó el teléfono.=While I was cooking, the phone rang.=بينما كنت أطبخ، رنّ الهاتف.|De repente se fue la luz.=Suddenly the power went out.=فجأة انقطعت الكهرباء.|Estaba cansado, entonces me acosté.=I was tired, so I went to bed.=كنت متعبا، لذلك ذهبت إلى السرير.|Leía cuando llegaste.=I was reading when you arrived.=كنت أقرأ عندما وصلت.|Ella se cayó mientras corría.=She fell while she was running.=سقطت بينما كانت تركض."},
+{t:"Pronombres",tip:"Direct objects: lo, la, los, las. Indirect: le, les. When both meet, le becomes se: Se lo di.",ta:"ضمائر المفعول المباشر: lo, la, los, las. وغير المباشر: le, les. عندما يجتمعان يصبح le هو se: Se lo di.",
+v:"dar=to give=يعطي|enviar=to send=يرسل|prestar=to lend=يُعير|explicar=to explain=يشرح|el regalo=the gift=الهدية|la llave=the key=المفتاح|devolver=to give back=يُعيد|mostrar=to show=يُري",
+s:"Te lo explico ahora.=I will explain it to you now.=سأشرحه لك الآن.|Se lo di ayer.=I gave it to him yesterday.=أعطيته له أمس.|¿Me prestas la llave?=Will you lend me the key?=هل تعيرني المفتاح؟|Ya se la devolví.=I already gave it back to her.=أعدته لها بالفعل.|Nos lo mostraron.=They showed it to us.=أظهروه لنا.|¿Puedes enviármelo?=Can you send it to me?=هل يمكنك أن ترسله لي؟"},
+{t:"Futuro y condicional",tip:"Future: infinitive + é, ás, á, emos, éis, án. Conditional: + ía, ías, ía, íamos, íais, ían. Irregular stems: tendr-, har-, podr-, dir-, sabr-, vendr-.",ta:"المستقبل: المصدر + é, ás, á, emos, éis, án. الشرطي: + ía, ías, ía, íamos, íais, ían. جذور شاذة: tendr-, har-, podr-, dir-, sabr-, vendr-.",
+v:"el futuro=the future=المستقبل|probablemente=probably=على الأرجح|ahorrar=to save money=يدّخر|cambiar=to change=يغيّر|el mundo=the world=العالم|me gustaría=I would like=أودّ|algún día=someday=يوما ما|quizás=maybe=ربما",
+s:"Algún día viviré en España.=Someday I will live in Spain.=يوما ما سأعيش في إسبانيا.|Me gustaría aprender más.=I would like to learn more.=أود أن أتعلم أكثر.|¿Qué harías tú?=What would you do?=ماذا كنت ستفعل؟|Mañana tendremos tiempo.=Tomorrow we will have time.=غدا سيكون لدينا وقت.|Probablemente lloverá.=It will probably rain.=على الأرجح ستمطر.|Yo no diría eso.=I would not say that.=لم أكن لأقول ذلك."},
+{t:"Deseos: subjuntivo",tip:"Present subjunctive: take the yo form, drop -o, swap the vowel: hablar → hable, comer → coma, vivir → viva. Use it after querer que, esperar que, ojalá.",ta:"صيغة الشك (subjuntivo): خذ تصريف yo واحذف -o وبدّل الحرف: hablar ← hable، comer ← coma، vivir ← viva. تأتي بعد querer que و esperar que و ojalá.",
+v:"ojalá=hopefully=يا ليت|esperar=to hope=يأمل|pedir=to ask for=يطلب|el éxito=success=النجاح|la suerte=luck=الحظ|aprobar=to pass an exam=ينجح في امتحان|el examen=the exam=الامتحان|el deseo=the wish=الأمنية",
+s:"Ojalá apruebe el examen.=Hopefully I pass the exam.=يا ليتني أنجح في الامتحان.|Espero que tengas suerte.=I hope you have luck.=أتمنى لك الحظ.|Quiero que vengas conmigo.=I want you to come with me.=أريدك أن تأتي معي.|Mi madre quiere que estudie.=My mother wants me to study.=أمي تريدني أن أدرس.|Te pido que me escuches.=I ask you to listen to me.=أطلب منك أن تستمع إليّ.|Ojalá haga buen tiempo.=I hope the weather is nice.=يا ليت الطقس يكون جميلا."},
+{t:"Emoción y duda",tip:"Emotion, doubt and value judgments trigger the subjunctive: Me alegra que…, No creo que…, Es importante que…",ta:"المشاعر والشك والأحكام تستدعي صيغة الشك: Me alegra que…، No creo que…، Es importante que…",
+v:"alegrarse=to be glad=يفرح|dudar=to doubt=يشك|es posible=it is possible=من الممكن|es necesario=it is necessary=من الضروري|preocupar=to worry=يُقلق|sorprender=to surprise=يفاجئ|creer=to believe=يعتقد|la verdad=the truth=الحقيقة",
+s:"Me alegra que estés aquí.=I am glad that you are here.=يسعدني أنك هنا.|No creo que sea verdad.=I do not think it is true.=لا أعتقد أن هذا صحيح.|Es necesario que hablemos.=It is necessary that we talk.=من الضروري أن نتحدث.|Dudo que lleguen a tiempo.=I doubt they will arrive on time.=أشك أنهم سيصلون في الوقت المحدد.|Me preocupa que no duermas.=It worries me that you do not sleep.=يقلقني أنك لا تنام.|Es posible que llueva.=It is possible that it will rain.=من الممكن أن تمطر."},
+{t:"Imperativo",tip:"Tú commands use the él form (habla, come). Irregular: ven, ten, haz, di, sal, pon, ve, sé. Negative commands use the subjunctive: no hables.",ta:"أمر المخاطب tú يستخدم تصريف él (habla، come). الشواذ: ven، ten، haz، di، sal، pon، ve، sé. النهي يستخدم صيغة الشك: no hables.",
+v:"escuchar=to listen=يستمع|parar=to stop=يتوقف|tener cuidado=to be careful=ينتبه|olvidar=to forget=ينسى|llamar=to call=يتصل|sentarse=to sit down=يجلس|callarse=to be quiet=يصمت|girar=to turn=ينعطف",
+s:"Ven aquí, por favor.=Come here, please.=تعال هنا من فضلك.|No te olvides de llamarme.=Do not forget to call me.=لا تنسَ أن تتصل بي.|Ten cuidado con el coche.=Be careful with the car.=انتبه من السيارة.|Siéntese, por favor.=Sit down, please.=تفضل بالجلوس من فضلك.|No hables tan rápido.=Do not speak so fast.=لا تتكلم بهذه السرعة.|Gira a la derecha.=Turn right.=انعطف يمينا."},
+{t:"Cuando… / Busco a alguien que…",tip:"Future time clauses take the subjunctive: Cuando llegues, llámame. So do unknown people or things: Busco a alguien que hable árabe.",ta:"جمل الزمن المستقبلي تأخذ صيغة الشك: Cuando llegues, llámame. وكذلك الأشخاص أو الأشياء غير المعروفة: Busco a alguien que hable árabe.",
+v:"cuando=when=عندما|en cuanto=as soon as=بمجرد أن|hasta que=until=حتى|antes de que=before=قبل أن|alguien=someone=شخص ما|nadie=nobody=لا أحد|buscar=to look for=يبحث عن|el piso=the apartment=الشقة",
+s:"Cuando llegues, llámame.=When you arrive, call me.=عندما تصل، اتصل بي.|Busco un piso que tenga terraza.=I am looking for an apartment that has a terrace.=أبحث عن شقة فيها شرفة.|No hay nadie que lo sepa.=There is nobody who knows it.=لا يوجد أحد يعرف ذلك.|Esperaré hasta que termines.=I will wait until you finish.=سأنتظر حتى تنتهي.|En cuanto pueda, te escribo.=As soon as I can, I will write to you.=بمجرد أن أستطيع، سأكتب لك.|Sal antes de que llueva.=Leave before it rains.=اخرج قبل أن تمطر."},
+{t:"Si tuviera…",tip:"Imperfect subjunctive: ellos preterite minus -ron plus -ra: tuvieron → tuviera. Hypotheses: Si tuviera dinero, viajaría.",ta:"صيغة الشك الماضية: تصريف ellos في الماضي ناقص -ron زائد -ra: tuvieron ← tuviera. الفرضيات: Si tuviera dinero, viajaría.",
+v:"si=if=إذا / لو|el dinero=money=المال|ganar la lotería=to win the lottery=يفوز باليانصيب|ayudar=to help=يساعد|como si=as if=كما لو|el trabajo=the job=العمل|dejar=to quit=يترك|en tu lugar=in your place=في مكانك",
+s:"Si tuviera dinero, viajaría más.=If I had money, I would travel more.=لو كان لدي مال، لسافرت أكثر.|Si fuera tú, no lo haría.=If I were you, I would not do it.=لو كنت مكانك، لما فعلت ذلك.|Habla como si lo supiera todo.=He talks as if he knew everything.=يتكلم كما لو كان يعرف كل شيء.|Me pidió que lo ayudara.=He asked me to help him.=طلب مني أن أساعده.|Si ganara la lotería, dejaría el trabajo.=If I won the lottery, I would quit the job.=لو فزت باليانصيب، لتركت العمل.|Quería que vinieras.=I wanted you to come.=كنت أريدك أن تأتي."},
+{t:"Pasiva y «se»",tip:"Passive with ser + participle (fue construido) or the pasiva refleja: Se venden casas. Impersonal se: Se dice que…",ta:"المبني للمجهول بـ ser + اسم المفعول (fue construido) أو بـ se: Se venden casas. و se غير الشخصية: Se dice que…",
+v:"construir=to build=يبني|vender=to sell=يبيع|descubrir=to discover=يكتشف|se dice=it is said=يُقال|el edificio=the building=المبنى|alquilar=to rent=يستأجر|prohibir=to forbid=يمنع|publicar=to publish=ينشر",
+s:"Se venden pisos.=Apartments for sale.=شقق للبيع.|El edificio fue construido en 1920.=The building was built in 1920.=بُني المبنى في عام 1920.|Se dice que va a nevar.=It is said that it is going to snow.=يُقال إنها ستثلج.|Aquí se habla español.=Spanish is spoken here.=هنا يُتحدث بالإسبانية.|Se prohíbe fumar.=Smoking is forbidden.=ممنوع التدخين.|La novela fue publicada el año pasado.=The novel was published last year.=نُشرت الرواية في العام الماضي."},
+{t:"Conectores",tip:"Argue like a B2 speaker: sin embargo (however), por lo tanto (therefore), aunque (although), además (moreover), en cambio (on the other hand).",ta:"جادل كمتحدث B2: sin embargo (ومع ذلك)، por lo tanto (لذلك)، aunque (رغم أن)، además (بالإضافة إلى ذلك)، en cambio (في المقابل).",
+v:"sin embargo=however=ومع ذلك|por lo tanto=therefore=لذلك|aunque=although=رغم أن|además=moreover=بالإضافة إلى ذلك|en cambio=on the other hand=في المقابل|a pesar de=despite=على الرغم من|por un lado=on one hand=من ناحية|en resumen=in summary=باختصار",
+s:"Aunque llueva, saldremos.=Even if it rains, we will go out.=حتى لو أمطرت، سنخرج.|Es caro; sin embargo, vale la pena.=It is expensive; however, it is worth it.=إنه غالٍ؛ ومع ذلك، يستحق العناء.|No estudió, por lo tanto suspendió.=He did not study, therefore he failed.=لم يدرس، لذلك رسب.|A pesar del frío, fuimos a la playa.=Despite the cold, we went to the beach.=رغم البرد، ذهبنا إلى الشاطئ.|Además, es muy barato.=Moreover, it is very cheap.=بالإضافة إلى ذلك، إنه رخيص جدا.|En resumen, fue un éxito.=In summary, it was a success.=باختصار، كان نجاحا."},
+{t:"Estilo indirecto",tip:"Reported speech shifts tenses back: «Estoy cansado» → Dijo que estaba cansado. «Iré» → Dijo que iría.",ta:"الكلام المنقول يُرجع الأزمنة: «Estoy cansado» ← Dijo que estaba cansado. «Iré» ← Dijo que iría.",
+v:"contar=to tell=يحكي|preguntar=to ask=يسأل|responder=to answer=يجيب|añadir=to add=يضيف|negar=to deny=ينكر|admitir=to admit=يعترف|asegurar=to assure=يؤكد|comentar=to remark=يعلّق",
+s:"Dijo que estaba cansado.=He said that he was tired.=قال إنه كان متعبا.|Me preguntó si quería café.=She asked me if I wanted coffee.=سألتني إن كنت أريد قهوة.|Aseguró que vendría.=He assured us that he would come.=أكد أنه سيأتي.|Admitió que se había equivocado.=She admitted that she had been wrong.=اعترفت بأنها أخطأت.|Me contó que había vivido en Chile.=He told me that he had lived in Chile.=حكى لي أنه عاش في تشيلي.|Negaron que fuera verdad.=They denied that it was true.=أنكروا أن ذلك صحيح."},
+{t:"Perífrasis",tip:"Past perfect: había + participle. Verb phrases: acabar de (just), volver a (again), dejar de (stop), llevar + gerund (have been …ing), ponerse a (start).",ta:"الماضي التام: había + اسم المفعول. عبارات فعلية: acabar de (للتو)، volver a (مرة أخرى)، dejar de (التوقف عن)، llevar + gerundio (منذ)، ponerse a (البدء في).",
+v:"acabar de=to have just=انتهى للتو|volver a=to do again=يعيد الفعل|dejar de=to stop doing=يتوقف عن|llevar=to have been (time)=له مدة|seguir=to keep on=يستمر في|ponerse a=to start to=يبدأ في|ya había=had already=كان قد|el informe=the report=التقرير",
+s:"Cuando llegué, ya se habían ido.=When I arrived, they had already left.=عندما وصلت، كانوا قد ذهبوا.|Acabo de terminar el informe.=I have just finished the report.=انتهيت للتو من التقرير.|Llevo tres años estudiando español.=I have been studying Spanish for three years.=أدرس الإسبانية منذ ثلاث سنوات.|He dejado de fumar.=I have stopped smoking.=توقفت عن التدخين.|Volvió a llamar.=He called again.=اتصل مرة أخرى.|Se puso a llorar.=She started to cry.=بدأت تبكي."},
+{t:"Ser / estar: matices",tip:"Some adjectives change meaning: ser listo (clever) / estar listo (ready); ser rico (rich) / estar rico (tasty); ser malo (bad) / estar malo (ill).",ta:"بعض الصفات يتغير معناها: ser listo (ذكي) / estar listo (جاهز)؛ ser rico (غني) / estar rico (لذيذ)؛ ser malo (سيئ) / estar malo (مريض).",
+v:"listo=clever or ready=ذكي أو جاهز|rico=rich or tasty=غني أو لذيذ|despierto=sharp or awake=نبيه أو مستيقظ|orgulloso=proud=فخور|vivo=lively or alive=حيوي أو حي|atento=thoughtful=لطيف ومنتبه|grave=serious=خطير|verde=unripe or green=غير ناضج أو أخضر",
+s:"La sopa está muy rica.=The soup is very tasty.=الحساء لذيذ جدا.|Es un chico muy despierto.=He is a very sharp boy.=إنه ولد نبيه جدا.|¿Ya estás listo?=Are you ready yet?=هل أنت جاهز الآن؟|Es muy listo para su edad.=He is very clever for his age.=إنه ذكي جدا بالنسبة لعمره.|La fruta todavía está verde.=The fruit is still unripe.=الفاكهة ما زالت غير ناضجة.|La situación es grave.=The situation is serious.=الوضع خطير."},
+{t:"Modismos",tip:"Idioms make you sound native: meter la pata, estar en las nubes, costar un ojo de la cara, echar de menos, ponerse las pilas.",ta:"التعابير الاصطلاحية تجعلك تبدو كأهل اللغة: meter la pata، estar en las nubes، costar un ojo de la cara، echar de menos، ponerse las pilas.",
+v:"meter la pata=to put your foot in it=يرتكب زلة|estar en las nubes=to daydream=يسرح بخياله|costar un ojo de la cara=to cost a fortune=يكلف ثروة|tomar el pelo=to pull someone's leg=يمازح شخصا|ser pan comido=to be a piece of cake=سهل جدا|no tener pelos en la lengua=to be blunt=صريح جدا|echar de menos=to miss someone=يفتقد شخصا|ponerse las pilas=to get your act together=يجتهد ويستعد",
+s:"Este examen es pan comido.=This exam is a piece of cake.=هذا الامتحان سهل جدا.|Te echo de menos.=I miss you.=أفتقدك.|¡Me estás tomando el pelo!=You are pulling my leg!=أنت تمزح معي!|Ese coche cuesta un ojo de la cara.=That car costs a fortune.=تلك السيارة تكلف ثروة.|Metí la pata en la reunión.=I put my foot in it at the meeting.=ارتكبت زلة في الاجتماع.|Tienes que ponerte las pilas.=You have to get your act together.=عليك أن تجتهد."},
+{t:"Concesivas",tip:"C1 nuance: por mucho que + subjunctive, a no ser que (unless), con tal de que (as long as), digas lo que digas (whatever you say).",ta:"دقة مستوى C1: por mucho que + صيغة الشك، a no ser que (إلا إذا)، con tal de que (بشرط أن)، digas lo que digas (مهما قلت).",
+v:"por mucho que=no matter how much=مهما|a no ser que=unless=إلا إذا|con tal de que=as long as=بشرط أن|siempre que=provided that=طالما أن|digas lo que digas=whatever you say=مهما قلت|sea como sea=be that as it may=مهما يكن|de modo que=so that=بحيث|a medida que=as time goes on=كلما / مع مرور",
+s:"Por mucho que lo intente, no puedo.=No matter how much I try, I cannot.=مهما حاولت، لا أستطيع.|Iré, a no ser que llueva.=I will go, unless it rains.=سأذهب، إلا إذا أمطرت.|Te lo presto con tal de que me lo devuelvas.=I will lend it to you as long as you give it back.=سأعيره لك بشرط أن تعيده لي.|Digas lo que digas, tengo razón.=Whatever you say, I am right.=مهما قلت، أنا على حق.|Sea como sea, hay que intentarlo.=Be that as it may, we have to try.=مهما يكن، يجب أن نحاول.|A medida que pasa el tiempo, mejoro.=As time goes by, I improve.=مع مرور الوقت، أتحسن."},
+{t:"Registro formal",tip:"Formal Spanish: usted, the polite conditional (¿Podría…?), le agradecería que + imperfect subjunctive, quedo a su disposición.",ta:"الإسبانية الرسمية: usted، والشرطي المهذب (¿Podría…?)، و le agradecería que + صيغة الشك الماضية، و quedo a su disposición.",
+v:"estimado=dear (formal)=عزيزي (رسمي)|le agradecería=I would be grateful=سأكون ممتنا|adjuntar=to attach=يُرفق|la reunión=the meeting=الاجتماع|a su disposición=at your disposal=تحت تصرفك|plantear=to raise an issue=يطرح مسألة|el plazo=the deadline=المهلة|atentamente=sincerely=مع خالص التحية",
+s:"Le agradecería que me respondiera pronto.=I would be grateful if you replied soon.=سأكون ممتنا لو رددت قريبا.|Adjunto el documento solicitado.=I attach the requested document.=أرفق المستند المطلوب.|¿Podría repetirlo, por favor?=Could you repeat it, please?=هل يمكنك تكراره من فضلك؟|Quedo a su disposición.=I remain at your disposal.=أبقى تحت تصرفكم.|Me gustaría plantear una duda.=I would like to raise a question.=أود أن أطرح سؤالا.|El plazo vence el viernes.=The deadline expires on Friday.=تنتهي المهلة يوم الجمعة."},
+{t:"Debate y matices",tip:"Hedge and argue: cabe destacar que, no cabe duda de que (+ indicative), no es que + subjunctive, desde mi punto de vista, a largo plazo.",ta:"التحفظ والجدال: cabe destacar que (تجدر الإشارة)، no cabe duda de que (لا شك)، no es que + صيغة الشك، desde mi punto de vista (من وجهة نظري)، a largo plazo (على المدى الطويل).",
+v:"cabe destacar=it is worth noting=تجدر الإشارة|no cabe duda=there is no doubt=لا شك|desde mi punto de vista=from my point of view=من وجهة نظري|en cuanto a=regarding=فيما يتعلق بـ|a largo plazo=in the long term=على المدى الطويل|el desafío=the challenge=التحدي|la sociedad=society=المجتمع|abordar=to tackle=يعالج (قضية)",
+s:"No cabe duda de que es un desafío.=There is no doubt that it is a challenge.=لا شك أنه تحدٍّ.|No es que no quiera, es que no puedo.=It is not that I do not want to, it is that I cannot.=ليس أنني لا أريد، بل لا أستطيع.|Cabe destacar que los datos son recientes.=It is worth noting that the data are recent.=تجدر الإشارة إلى أن البيانات حديثة.|Desde mi punto de vista, hay que actuar ya.=From my point of view, we must act now.=من وجهة نظري، يجب التصرف الآن.|En cuanto a la economía, hay dudas.=Regarding the economy, there are doubts.=فيما يتعلق بالاقتصاد، هناك شكوك.|A largo plazo, la medida beneficiará a la sociedad.=In the long term, the measure will benefit society.=على المدى الطويل، سيفيد الإجراء المجتمع."}];
+
+/* Word hints: es=en=ar */
+const LEXS="hola=hello=مرحبا|me=me / myself=لي / نفسي|llamo=I am called=أُدعى|rashed=Rashed=راشد|cómo=how=كيف|te=you / yourself=لك / نفسك|llamas=you are called=تُدعى|mucho=much / a lot=كثير|gusto=pleasure=سرور|estás=you are (estar)=أنت (حالة)|estoy=I am (estar)=أنا (حالة)|bien=well / fine=بخير|gracias=thanks=شكرا|hasta=until=حتى|mañana=tomorrow / morning=غدا / صباح|soy=I am (ser)=أنا|de=of / from=من|arabia=Arabia=العربية|saudí=Saudi=السعودية|ella=she=هي|es=is (ser)=يكون|profesora=teacher (f)=معلمة|somos=we are (ser)=نحن|amigos=friends=أصدقاء|dónde=where=أين|eres=you are (ser)=أنت|él=he=هو|muy=very=جدا|alto=tall=طويل|ellos=they=هم|son=they are (ser)=هم|estudiantes=students=طلاب|tengo=I have=لديّ|veinte=twenty=عشرون|años=years=سنوات|tienes=you have=لديك|dos=two=اثنان|hermanos=brothers=إخوة|cuántos=how many=كم|tiene=has=لديه / لديها|un=a / one=واحد|perro=dog=كلب|no=no / not=لا|tenemos=we have=لدينا|tiempo=time / weather=وقت / طقس|hambre=hunger=جوع|hablo=I speak=أتكلم|poco=a little=قليل|español=Spanish=الإسبانية|compramos=we buy=نشتري|pan=bread=خبز|cada=each / every=كل|día=day=يوم|cocinas=you cook=تطبخ|arroz=rice=أرز|con=with=مع|pollo=chicken=دجاج|toma=drinks / takes=تشرب / تأخذ|café=coffee=قهوة|por=for / in / through=في / من أجل|la=the (f) / her / it=الـ / ها|necesito=I need=أحتاج|agua=water=ماء|favor=favour=معروف|trabajan=they work=يعملون|en=in / on / at=في|madrid=Madrid=مدريد|está=is (estar)=يكون / موجود|el=the=الـ|baño=bathroom=حمّام|hotel=hotel=فندق|cerca=near=قريب|cansado=tired=متعب|hoy=today=اليوم|estamos=we are (estar)=نحن|casa=house / home=بيت|tienda=shop=متجر|lejos=far=بعيد|aquí=here=هنا|listo=ready / clever=جاهز / ذكي|vivo=I live=أعيش|riad=Riyadh=الرياض|siempre=always=دائما|leo=I read=أقرأ|antes=before=قبل|dormir=to sleep=النوم|comemos=we eat=نأكل|a=to / at=إلى / عند|las=the (f pl) / them=الـ / هنّ|nunca=never=أبدا|bebo=I drink=أشرب|té=tea=شاي|escribe=writes=تكتب|correo=email=بريد|puedes=you can=تستطيع|abrir=to open=فتح|ventana=window=نافذة|levanto=I get up=أستيقظ|seis=six=ستة|se=himself / herself / itself=نفسه / نفسها|ducha=showers=تستحم|noche=night=ليل|nos=us / ourselves=نا / أنفسنا|acostamos=we go to bed=ننام|tarde=late / afternoon=متأخرا / مساء|qué=what=ماذا|hora=hour / time=ساعة|levantas=you get up=تستيقظ|desayuno=I have breakfast=أفطر|temprano=early=مبكرا|los=the (m pl) / them=الـ / هم|fines=ends=نهايات|semana=week=أسبوع|relajo=I relax=أسترخي|gusta=pleases (like)=يعجب|viajar=to travel=السفر|encanta=delights (love)=يعشق|música=music=موسيقى|gustan=please (plural)=تعجب|deportes=sports=رياضات|le=to him / to her=له / لها|fútbol=football=كرة القدم|películas=movies=أفلام|acción=action=أكشن|les=to them=لهم|leer=to read=القراءة|voy=I go=أذهب|estudiar=to study=الدراسة|vamos=we go=نذهب|playa=beach=شاطئ|verano=summer=صيف|vas=you go=تذهب|visitar=to visit=زيارة|españa=Spain=إسبانيا|va=goes=يذهب / تذهب|avión=plane=طائرة|van=they go=يذهبون|llegar=to arrive=الوصول|pronto=soon=قريبا|hacer=to do / make=فعل|ya=already=بالفعل|he=I have (done)=لقد (أنا)|comido=eaten=أكلت|has=you have (done)=لقد (أنت)|estado=been=كنت|méxico=Mexico=المكسيك|alguna=some=بعض|vez=time (occasion)=مرة|todavía=still / yet=ما زال / بعد|terminado=finished=أنهيت|hemos=we have (done)=لقد (نحن)|trabajado=worked=عملنا|hecho=done / made=فعلت|visto=seen=رأيت|nieve=snow=ثلج|ayer=yesterday=أمس|hablé=I spoke=تكلمت|mi=my=ـي (ملكية)|madre=mother=أم|anoche=last night=ليلة أمس|comimos=we ate=أكلنا|restaurante=restaurant=مطعم|nací=I was born=وُلدت|ganaste=you won=فزت|partido=match=مباراة|perdieron=they missed / lost=فاتهم / خسروا|tren=train=قطار|conocí=I met=تعرفت على|año=year=سنة|pasado=last / past=الماضي|fui=I went / I was=ذهبت|granada=Granada=غرناطة|marzo=March=مارس|hiciste=you did=فعلت (أنت)|fin=end=نهاية|pude=I could=استطعت|dijo=said / told=قال / قالت|verdad=truth=حقيقة|vinieron=they came=جاؤوا|fiesta=party=حفلة|tuvimos=we had=كان لدينا|problema=problem=مشكلة|niño=child / boy=طفل|jugaba=I used to play=كنت ألعب|al=to the=إلى الـ|abuela=grandmother=جدة|vivía=used to live=كانت تعيش|pueblo=village=قرية|era=I was / used to be=كنت / كان|tímido=shy=خجول|íbamos=we used to go=كنا نذهب|hacía=it was (weather)=كان (الطقس)|calor=heat=حرارة|éramos=we were=كنا|felices=happy=سعداء|llovía=it was raining=كانت تمطر|cuando=when=عندما|salí=I left / went out=خرجت|mientras=while=بينما|cocinaba=I was cooking=كنت أطبخ|sonó=rang=رنّ|teléfono=phone=هاتف|repente=sudden=فجأة|fue=went / was=ذهب / كان|luz=light / power=ضوء / كهرباء|estaba=I was (estar)=كنت|entonces=then / so=ثم / لذلك|acosté=I went to bed=نمت|leía=I was reading=كنت أقرأ|llegaste=you arrived=وصلت|cayó=fell=سقطت|corría=was running=كانت تركض|lo=it / him=ـه (مفعول)|explico=I explain=أشرح|ahora=now=الآن|di=I gave=أعطيت|prestas=you lend=تُعير|llave=key=مفتاح|devolví=I gave back=أعدت|mostraron=they showed=أظهروا|enviármelo=send it to me=أن ترسله لي|algún=some=بعض / ما|viviré=I will live=سأعيش|gustaría=would like=أودّ|aprender=to learn=التعلم|más=more=أكثر|harías=you would do=كنت ستفعل|tú=you=أنت|tendremos=we will have=سيكون لدينا|probablemente=probably=على الأرجح|lloverá=it will rain=ستمطر|yo=I=أنا|diría=I would say=كنت سأقول|eso=that=ذلك|ojalá=hopefully=يا ليت|apruebe=I pass (subj.)=أنجح|examen=exam=امتحان|espero=I hope=آمل|que=that=أنّ|tengas=you have (subj.)=يكون لديك|suerte=luck=حظ|quiero=I want=أريد|vengas=you come (subj.)=تأتي|conmigo=with me=معي|quiere=wants=تريد|estudie=I study (subj.)=أدرس|pido=I ask=أطلب|escuches=you listen (subj.)=تستمع|haga=it is (weather, subj.)=يكون (الطقس)|buen=good=جيد|alegra=makes glad=يُسعد|estés=you are (subj.)=تكون|creo=I believe=أعتقد|sea=is (subj.)=يكون|necesario=necessary=ضروري|hablemos=we talk (subj.)=نتحدث|dudo=I doubt=أشك|lleguen=they arrive (subj.)=يصلوا|preocupa=worries=يُقلق|duermas=you sleep (subj.)=تنام|posible=possible=ممكن|llueva=it rains (subj.)=تمطر|ven=come!=تعال|olvides=forget (don't)=تنسَ|llamarme=to call me=أن تتصل بي|ten=have! / be!=كن|cuidado=care=حذر|coche=car=سيارة|siéntese=sit down (formal)=تفضل بالجلوس|hables=speak (don't)=تتكلم|tan=so=بهذه الدرجة|rápido=fast=سريع|gira=turn!=انعطف|derecha=right=اليمين|llegues=you arrive (subj.)=تصل|llámame=call me!=اتصل بي|busco=I look for=أبحث عن|piso=apartment=شقة|tenga=has (subj.)=فيها|terraza=terrace=شرفة|hay=there is / are=يوجد|nadie=nobody=لا أحد|sepa=knows (subj.)=يعرف|esperaré=I will wait=سأنتظر|termines=you finish (subj.)=تنتهي|cuanto=as soon (en cuanto)=بمجرد|pueda=I can (subj.)=أستطيع|escribo=I write=أكتب|sal=leave!=اخرج|si=if=إذا / لو|tuviera=I had (subj.)=كان لدي|dinero=money=مال|viajaría=I would travel=لسافرت|fuera=were (subj.)=كنت|haría=I would do=لفعلت|habla=talks=يتكلم|como=like / as=مثل / كما|supiera=knew (subj.)=يعرف|todo=everything=كل شيء|pidió=asked=طلب|ayudara=help (past subj.)=أساعد|ganara=I won (subj.)=فزت|lotería=lottery=يانصيب|dejaría=I would quit=لتركت|trabajo=job / work=عمل|quería=I wanted=كنت أريد|vinieras=you came (subj.)=تأتي|venden=they sell=يبيعون|pisos=apartments=شقق|edificio=building=مبنى|construido=built=مبني|dice=says=يقول|nevar=to snow=أن تثلج|prohíbe=forbids=يمنع|fumar=to smoke=التدخين|novela=novel=رواية|publicada=published=منشورة|aunque=although / even if=رغم أن / حتى لو|saldremos=we will go out=سنخرج|caro=expensive=غالٍ|sin=without=بدون|embargo=(sin embargo) however=(ومع ذلك)|vale=is worth=يستحق|pena=trouble (worth it)=عناء|estudió=studied=درس|tanto=so much (therefore)=لذلك|suspendió=failed=رسب|pesar=(a pesar de) despite=رغم|del=of the=من الـ|frío=cold=برد|fuimos=we went=ذهبنا|además=moreover=بالإضافة|barato=cheap=رخيص|resumen=summary=خلاصة|éxito=success=نجاح|preguntó=asked=سأل / سألت|aseguró=assured=أكد|vendría=would come=سيأتي|admitió=admitted=اعترفت|había=had=كان قد|equivocado=mistaken=أخطأ|contó=told=حكى|vivido=lived=عاش|chile=Chile=تشيلي|negaron=they denied=أنكروا|llegué=I arrived=وصلت|habían=they had=كانوا قد|ido=gone=ذهبوا|acabo=I have just=للتو|terminar=to finish=إنهاء|informe=report=تقرير|llevo=I have been (time)=منذ (مدة)|tres=three=ثلاثة|estudiando=studying=أدرس|dejado=stopped=توقفت|volvió=returned / again=عاد|llamar=to call=الاتصال|puso=started (ponerse a)=بدأت|llorar=to cry=البكاء|sopa=soup=حساء|rica=tasty / rich=لذيذة / غنية|chico=boy=ولد|despierto=sharp / awake=نبيه / مستيقظ|para=for=بالنسبة لـ|su=his / her / your=ـه / ـها|edad=age=عمر|fruta=fruit=فاكهة|verde=green / unripe=أخضر / غير ناضج|situación=situation=وضع|grave=serious=خطير|este=this=هذا|echo=(echar de menos) I miss=أفتقد|menos=less=أقل|tomando=taking=تأخذ|pelo=hair=شعر|ese=that=ذلك|cuesta=costs=يكلف|ojo=eye=عين|cara=face=وجه|metí=I put (in)=وضعت|pata=animal leg=رِجل|reunión=meeting=اجتماع|ponerte=put on yourself=أن تضع|pilas=batteries=بطاريات|intente=I try (subj.)=أحاول|puedo=I can=أستطيع|iré=I will go=سأذهب|ser=to be=أن يكون|presto=I lend=أُعير|tal=such (as long as)=بشرط|devuelvas=you give back (subj.)=تعيده|digas=you say (subj.)=تقول|razón=right / reason=حق|intentarlo=to try it=المحاولة|medida=measure=إجراء|pasa=passes=يمر|mejoro=I improve=أتحسن|agradecería=I would be grateful=سأكون ممتنا|respondiera=you replied (subj.)=رددت|adjunto=I attach=أرفق|documento=document=مستند|solicitado=requested=مطلوب|podría=could you=هل يمكنك|repetirlo=repeat it=تكراره|quedo=I remain=أبقى|disposición=disposal=تصرف|plantear=to raise=أن أطرح|una=a / one (f)=واحدة|duda=doubt / question=شك / سؤال|plazo=deadline=مهلة|vence=expires=تنتهي|viernes=Friday=الجمعة|cabe=it is fitting=يجدر|desafío=challenge=تحدٍّ|quiera=I want (subj.)=أريد|destacar=to highlight=الإشارة|datos=data=بيانات|recientes=recent=حديثة|desde=from=من|punto=point=نقطة|vista=view=نظر|actuar=to act=التصرف|economía=economy=اقتصاد|dudas=doubts=شكوك|largo=long=طويل|beneficiará=will benefit=سيفيد|sociedad=society=مجتمع";
+
+/* Pixel pictures for concrete words */
+const ICONS={
+water:[".k......k.",".kcccccck.",".kcwcccck.",".kcwcccck.","..kcccck..","..kcccck..","..kkkkkk.."],
+bread:["...kkkk...","..kllllk..",".kllblblk.",".kllllllk.",".kbbbbbbk.","..kkkkkk.."],
+apple:["....b.....","....bgg...","..rrrrrr..",".rrwrrrrr.",".rwrrrrrr.",".rrrrrrrr.","..rrrrrr..","...rr.rr.."],
+coffee:["...w.w....","..w.w.....",".kkkkkkk..",".kbbbbbkkk",".kwwwwwk.k",".kwwwwwkkk","..kwwwk...","...kkk...."],
+chicken:["....bbbb..","...bbbbbb.","...bbbbbb.","...bbbbb..","..wkbbb...",".wwk......","ww........"],
+rice:["..wwwwww..",".wwwwwwww.","kkkkkkkkkk",".krrrrrrk.","..krrrrk..","...kkkk..."],
+house:["....rr....","...rrrr...","..rrrrrr..",".rrrrrrrr.","..wwwwww..","..wbbwuw..","..wbbwww..","..wbbwww.."],
+hotel:["k.........","k.........","kww.......","kwwrrrrrrk","kkkkkkkkkk","k........k"],
+book:[".kkkkkkkk.",".kuuuuuuk.",".kuwwwwuk.",".kuuuuuuk.",".kuuuuuuk.",".kwwwwwwk.",".kkkkkkkk."],
+music:["...kkkkkk.","...k....k.","...k....k.","...k....k.",".kkk..kkk.","kkkk.kkkk.",".kk...kk.."],
+ball:["...kkkk...","..kwwwwk..",".kwwkkwwk.",".kwkkkkwk.",".kwwkkwwk.","..kwwwwk..","...kkkk..."],
+movie:["kwkwkwkwk.","kkkkkkkkk.","kdddddddk.","kdwdddddk.","kdddddddk.","kkkkkkkkk."],
+beach:["...rrrr...","..rrwwrr..",".rrrrrrrr.","....k.....","....k.....","....k.....","yyyyyyyyyy"],
+plane:["....u.....","....u.....","...uuu....","uuuuuuuuu.","...uuu....","....u.....","...uuu...."],
+sun:["....y.....",".y..y..y..","..yyyyy...","yyyyyyyyy.","..yyyyy...",".y..y..y..","....y....."],
+phone:["..kkkkkk..","..kcccck..","..kcccck..","..kcccck..","..kcccck..","..kkwwkk..","..kkkkkk.."],
+rain:["...wwww...","..wwwwww..",".wwwwwwww.",".wwwwwwww.","..u..u..u.",".u..u..u.."],
+gift:["...r..r...","....rr....",".yyyrryyy.",".yyyrryyy.",".yyyrryyy.",".yyyrryyy."],
+key:[".yyy......","y...y.....","y...yyyyyy","y...y.y.y.",".yyy......"],
+money:["gggggggggg","gwggyyggwg","gggyggyggg","gwggyyggwg","gggggggggg"],
+building:["..dddddd..","..dcddcd..","..dddddd..","..dcddcd..","..dddddd..","..dcddcd..","..ddbbdd.."],
+city:["......dd..",".dd...dd..",".dd.dddd..","dddddddddd","dcdcddcdcd","dddddddddd"],
+man:["...bbbb...","...ssss...","...ssss...","..uuuuuu..","..uuuuuu..","...dddd...","...d..d..."],
+woman:["...bbbb...","..bssssb..","..bssssb..","..rrrrrr..","..rrrrrr..",".rrrrrrrr.","...s..s..."],
+boy:["...bbbb...","...ssss...","...ssss...","...gggg...","...gggg...","...u..u..."]};
+const PICT={"el agua":"water","el pan":"bread","la manzana":"apple","el café":"coffee","el pollo":"chicken","el arroz":"rice","la casa":"house","el hotel":"hotel","el libro":"book","la música":"music","el fútbol":"ball","la película":"movie","la playa":"beach","el avión":"plane","el verano":"sun","el teléfono":"phone","llover":"rain","el regalo":"gift","la llave":"key","el dinero":"money","el edificio":"building","la ciudad":"city","el hombre":"man","la mujer":"woman","el niño":"boy"};
+
+/* ---------- C2 unit ---------- */
+UNITS.push({n:"UNIT 7 · C2",t:"Maestro: mastery",ta:"الإتقان",c:"#0f5c6e",lv:"C2"});
+RAW.push(
+{t:"Si hubiera sabido…",tip:"Unreal past: si + hubiera + participle, then habría + participle. Si hubiera estudiado, habría aprobado.",ta:"الماضي غير الواقعي: si + hubiera + اسم المفعول، ثم habría + اسم المفعول: Si hubiera estudiado, habría aprobado.",
+v:"hubiera=had (subj.)=لو كان قد|habría=would have=لكان|arrepentirse=to regret=يندم|la oportunidad=the opportunity=الفرصة|aprovechar=to make the most of=يستغل|a tiempo=on time=في الوقت المناسب|el error=the mistake=الخطأ|de haberlo sabido=had I known=لو كنت أعرف",
+s:"Si hubiera estudiado, habría aprobado.=If I had studied, I would have passed.=لو درست، لكنت نجحت.|Si me lo hubieras dicho, habría venido.=If you had told me, I would have come.=لو أخبرتني، لكنت أتيت.|Ojalá hubiera aprovechado la oportunidad.=I wish I had made the most of the opportunity.=يا ليتني استغللت الفرصة.|De haberlo sabido, no habría ido.=Had I known, I would not have gone.=لو كنت أعرف، لما ذهبت.|Me arrepiento de no haber llegado a tiempo.=I regret not arriving on time.=أندم على عدم الوصول في الوقت المناسب.|Habría sido un error.=It would have been a mistake.=كان سيكون خطأ."},
+{t:"Variantes del español",tip:"Spain uses vosotros; Latin America uses ustedes; Argentina uses vos (vos tenés). Words change too: ordenador / computadora, móvil / celular, coche / carro.",ta:"إسبانيا تستخدم vosotros، وأمريكا اللاتينية ustedes، والأرجنتين vos (vos tenés). والمفردات تتغير: ordenador / computadora، móvil / celular، coche / carro.",
+v:"vosotros=you all (Spain)=أنتم (إسبانيا)|ustedes=you all (Latin America)=أنتم (أمريكا اللاتينية)|vos=you (Argentina)=أنت (الأرجنتين)|el carro=the car (Latin America)=السيارة (أمريكا اللاتينية)|el ordenador=the computer (Spain)=الحاسوب (إسبانيا)|la computadora=the computer (Latin America)=الحاسوب (أمريكا اللاتينية)|el móvil=the mobile (Spain)=الجوال (إسبانيا)|el celular=the mobile (Latin America)=الجوال (أمريكا اللاتينية)",
+s:"¿Vosotros sois de Madrid?=Are you all from Madrid?=هل أنتم من مدريد؟|¿Ustedes son de México?=Are you all from Mexico?=هل أنتم من المكسيك؟|Vos tenés razón.=You are right.=أنت على حق.|Mi celular no tiene batería.=My phone has no battery.=جوالي ليس فيه شحن.|Necesito un ordenador nuevo.=I need a new computer.=أحتاج حاسوبا جديدا.|En Argentina dicen «che».=In Argentina they say «che».=في الأرجنتين يقولون «che»."},
+{t:"Refranes",tip:"Proverbs show cultural fluency: Más vale tarde que nunca. No hay mal que por bien no venga. A quien madruga, Dios le ayuda.",ta:"الأمثال تظهر الطلاقة الثقافية: Más vale tarde que nunca. No hay mal que por bien no venga. A quien madruga, Dios le ayuda.",
+v:"más vale tarde que nunca=better late than never=أن تأتي متأخرا خير من ألا تأتي|el refrán=the proverb=المثل|madrugar=to get up early=يبكّر|el mal=the bad=الشر|en boca cerrada no entran moscas=silence is golden=السكوت من ذهب|dicho y hecho=no sooner said than done=قيل ونُفّذ|poco a poco=little by little=شيئا فشيئا|ojos que no ven, corazón que no siente=out of sight, out of mind=بعيد عن العين بعيد عن القلب",
+s:"Más vale tarde que nunca.=Better late than never.=أن تأتي متأخرا خير من ألا تأتي.|No hay mal que por bien no venga.=Every cloud has a silver lining.=رب ضارة نافعة.|A quien madruga, Dios le ayuda.=The early bird catches the worm.=البركة في البكور.|Poco a poco se va lejos.=Little by little you go far.=شيئا فشيئا تصل بعيدا.|En boca cerrada no entran moscas.=Silence is golden.=السكوت من ذهب.|Dicho y hecho.=No sooner said than done.=قيل ونُفّذ."},
+{t:"Estilo culto",tip:"Academic Spanish: nouns instead of verbs (la llegada), cuyo / cuya (whose), lo cual (which), impersonal phrases (resulta evidente que…).",ta:"الإسبانية الأكاديمية: الأسماء بدل الأفعال (la llegada)، و cuyo / cuya (الذي له)، و lo cual (وهو ما)، والعبارات غير الشخصية (resulta evidente que…).",
+v:"cuyo=whose=الذي (ملكية)|lo cual=which (the whole idea)=وهو ما|resulta evidente=it is evident=من الواضح|la llegada=the arrival=الوصول|el análisis=the analysis=التحليل|por consiguiente=consequently=وبالتالي|el ámbito=the field=المجال|plantearse=to consider=يفكر في",
+s:"Es un autor cuya obra es universal.=He is an author whose work is universal.=إنه كاتب أعماله عالمية.|Llegó tarde, lo cual molestó a todos.=He arrived late, which bothered everyone.=وصل متأخرا، وهو ما أزعج الجميع.|Resulta evidente que hay un problema.=It is evident that there is a problem.=من الواضح أن هناك مشكلة.|La llegada del tren se retrasó.=The arrival of the train was delayed.=تأخر وصول القطار.|Por consiguiente, el análisis es incompleto.=Consequently, the analysis is incomplete.=وبالتالي، التحليل غير مكتمل.|En el ámbito científico, hay consenso.=In the scientific field, there is consensus.=في المجال العلمي، هناك إجماع."},
+{t:"Falsos amigos",tip:"False friends trap even advanced learners: embarazada = pregnant, actual = current, realizar = carry out, sensible = sensitive, librería = bookshop.",ta:"الأصدقاء الكاذبون يخدعون حتى المتقدمين: embarazada = حامل، actual = حالي، realizar = ينفّذ، sensible = حساس، librería = متجر كتب.",
+v:"embarazada=pregnant=حامل|avergonzado=embarrassed=محرج|actual=current=حالي|realizar=to carry out=ينفّذ|darse cuenta=to realise=يدرك|sensible=sensitive=حساس|sensato=sensible=عاقل|la librería=the bookshop=متجر الكتب",
+s:"Mi hermana está embarazada.=My sister is pregnant.=أختي حامل.|Estoy muy avergonzado.=I am very embarrassed.=أنا محرج جدا.|La situación actual es compleja.=The current situation is complex.=الوضع الحالي معقد.|Vamos a realizar un estudio.=We are going to carry out a study.=سننفذ دراسة.|No me di cuenta del error.=I did not realise the mistake.=لم أنتبه للخطأ.|Compré la novela en una librería.=I bought the novel in a bookshop.=اشتريت الرواية من متجر كتب."});
+
+/* ---------- Grammar labs: one set per day ----------
+ ["c",verb,label,[yo,tú,él,nosotros,vosotros,ellos]]   build the table
+ ["f",sentence with ___,[right,wrong,wrong],whyEn,whyAr]  fill the gap
+ ["s","A|B",[[item,0|1],…],questionEn]                  sort into two groups
+ ["x",sentence,wrongWord,rightWord,whyEn,whyAr]          spot the mistake */
+const GR=[
+[["s","EL|LA",[["libro",0],["casa",1],["hotel",0],["mañana",1],["amigo",0],["ciudad",1]],"Masculine (el) or feminine (la)?"],["f","___ Cómo estás?",["¿","¡","?"],"Questions open with an upside-down ¿.","الأسئلة تبدأ بعلامة ¿ المقلوبة."],["f","___ Hola, amigo!",["¡","¿","!"],"Exclamations open with ¡.","التعجب يبدأ بعلامة ¡."],["f","Me ___ Rashed.",["llamo","llamas","llama"],"Me llamo = my name is (I call myself).","Me llamo تعني: اسمي."],["x","¿Cómo te llamo?","llamo","llamas","With te (you), the verb is llamas.","مع te (أنت) نستخدم llamas."]],
+[["c","ser","present",["soy","eres","es","somos","sois","son"]],["f","Nosotros ___ amigos.",["somos","son","sois"],"nosotros → somos.","nosotros ← somos."],["f","¿De dónde ___ tú?",["eres","es","soy"],"tú → eres.","tú ← eres."],["s","EL|LA",[["hombre",0],["mujer",1],["país",0],["ciudad",1],["profesor",0],["profesora",1]],"Masculine (el) or feminine (la)?"],["x","Ella son profesora.","son","es","ella takes es (singular).","ella تأخذ es (مفرد)."]],
+[["c","tener","present",["tengo","tienes","tiene","tenemos","tenéis","tienen"]],["f","Yo ___ veinte años.",["tengo","soy","estoy"],"Spanish uses tener (to have) for age.","الإسبانية تستخدم tener (يملك) للعمر."],["f","Ellos ___ un perro.",["tienen","tiene","tenemos"],"ellos → tienen.","ellos ← tienen."],["f","Ella ___ hambre.",["tiene","es","está"],"Hunger also uses tener: tener hambre.","الجوع أيضا بـ tener: tener hambre."],["x","Yo soy veinte años.","soy","tengo","Age uses tener, not ser.","العمر بـ tener وليس ser."]],
+[["c","trabajar","present",["trabajo","trabajas","trabaja","trabajamos","trabajáis","trabajan"]],["f","Nosotros ___ pan.",["compramos","compran","compro"],"nosotros → -amos.","nosotros ← -amos."],["f","Ella ___ café.",["toma","tomo","tomas"],"él / ella → -a.","él / ella ← -a."],["s","YO|ELLOS",[["hablo",0],["cocinan",1],["compro",0],["trabajan",1],["tomo",0],["hablan",1]],"Who is doing it: yo or ellos?"],["x","Tú cocina arroz.","cocina","cocinas","tú → -as.","tú ← -as."]],
+[["c","estar","present",["estoy","estás","está","estamos","estáis","están"]],["s","SER|ESTAR",[["alto",0],["cansado",1],["de Riad",0],["en casa",1],["profesor",0],["aquí",1]],"Which verb fits? (identity → ser, place or state → estar)"],["f","El hotel ___ cerca.",["está","es","son"],"Location uses estar.","المكان يُعبّر عنه بـ estar."],["f","Hoy ___ cansado.",["estoy","soy","tengo"],"A temporary state uses estar.","الحالة المؤقتة بـ estar."],["x","¿Dónde es el baño?","es","está","Where something is → estar.","موقع الشيء ← estar."]],
+[["c","comer","present",["como","comes","come","comemos","coméis","comen"]],["c","vivir","present",["vivo","vives","vive","vivimos","vivís","viven"]],["f","Nosotros ___ en Riad.",["vivimos","vivemos","viven"],"-ir verbs: nosotros → -imos.","أفعال -ir: nosotros ← -imos."],["f","Ella ___ un libro.",["lee","leo","lees"],"él / ella → -e.","él / ella ← -e."],["x","Yo bebe té.","bebe","bebo","yo → -o.","yo ← -o."]],
+[["c","levantarse","present",["me levanto","te levantas","se levanta","nos levantamos","os levantáis","se levantan"]],["f","Ella ___ ducha por la noche.",["se","me","te"],"ella → se.","ella ← se."],["f","Nosotros ___ acostamos tarde.",["nos","se","os"],"nosotros → nos.","nosotros ← nos."],["x","Yo se levanto a las seis.","se","me","yo → me.","yo ← me."]],
+[["f","Me ___ los libros.",["gustan","gusta","gusto"],"A plural thing → gustan.","الشيء الجمع ← gustan."],["f","Me ___ viajar.",["gusta","gustan","gusto"],"With a verb → gusta.","مع الفعل ← gusta."],["f","A ella ___ gusta el fútbol.",["le","la","me"],"a ella → le.","a ella ← le."],["s","GUSTA|GUSTAN",[["la música",0],["los deportes",1],["leer",0],["las películas",1],["el café",0],["los libros",1]],"gusta or gustan?"],["x","Me gustan el café.","gustan","gusta","One thing → gusta.","شيء واحد ← gusta."]],
+[["c","ir","present",["voy","vas","va","vamos","vais","van"]],["f","Yo ___ a estudiar mañana.",["voy","va","vas"],"yo → voy.","yo ← voy."],["f","Ellos van ___ llegar pronto.",["a","de","en"],"ir A + infinitive.","ir a + المصدر."],["f","¿Qué vas a ___?",["hacer","haces","hago"],"After ir a, use the infinitive.","بعد ir a نستخدم المصدر."],["x","Vamos a viajamos en verano.","viajamos","viajar","After ir a, use the infinitive.","بعد ir a نستخدم المصدر."]],
+[["c","haber","helper verb",["he","has","ha","hemos","habéis","han"]],["s","REGULAR|IRREGULAR",[["comido",0],["hecho",1],["trabajado",0],["visto",1],["terminado",0],["dicho",1]],"Regular or irregular participle?"],["f","Nunca he ___ la nieve.",["visto","veído","vido"],"ver → visto (irregular).","ver ← visto (شاذ)."],["f","Nosotros ___ trabajado mucho.",["hemos","han","has"],"nosotros → hemos.","nosotros ← hemos."],["x","¿Qué has hacido?","hacido","hecho","hacer → hecho.","hacer ← hecho."]],
+[["c","trabajar","preterite",["trabajé","trabajaste","trabajó","trabajamos","trabajasteis","trabajaron"]],["c","vivir","preterite",["viví","viviste","vivió","vivimos","vivisteis","vivieron"]],["f","Ayer ___ con mi madre.",["hablé","hablo","hablaré"],"Ayer + a finished action → preterite.","أمس + فعل منتهٍ ← الماضي البسيط."],["f","Ellos ___ el tren.",["perdieron","perdió","perdimos"],"ellos → -ieron.","ellos ← -ieron."],["x","Anoche como en un restaurante.","como","comí","Anoche is past → comí.","anoche ماضٍ ← comí."]],
+[["c","hacer","preterite",["hice","hiciste","hizo","hicimos","hicisteis","hicieron"]],["c","tener","preterite",["tuve","tuviste","tuvo","tuvimos","tuvisteis","tuvieron"]],["f","Yo ___ a Granada en marzo.",["fui","fue","voy"],"ir, yo, preterite → fui.","ir مع yo في الماضي ← fui."],["f","Ella me ___ la verdad.",["dijo","dició","dijió"],"decir → dijo (irregular).","decir ← dijo (شاذ)."],["x","No podí dormir.","podí","pude","poder → pude.","poder ← pude."]],
+[["c","jugar","imperfect",["jugaba","jugabas","jugaba","jugábamos","jugabais","jugaban"]],["c","ser","imperfect",["era","eras","era","éramos","erais","eran"]],["f","De niño ___ al fútbol.",["jugaba","jugué","juego"],"Childhood habits → imperfect.","عادات الطفولة ← الماضي الناقص."],["f","Cada verano ___ a la playa.",["íbamos","fuimos","vamos"],"Repeated past (cada verano) → imperfect.","الماضي المتكرر ← الماضي الناقص."],["x","Antes fue muy tímido.","fue","era","How someone used to be → imperfect.","وصف ما كان عليه الشخص ← الماضي الناقص."]],
+[["s","SCENE|EVENT",[["llovía",0],["salí",1],["cocinaba",0],["sonó",1],["estaba cansado",0],["me acosté",1]],"Background scene (imperfect) or event (preterite)?"],["f","Mientras ___, sonó el teléfono.",["cocinaba","cociné","cocino"],"Background action in progress → imperfect.","فعل مستمر في الخلفية ← الماضي الناقص."],["f","Leía cuando tú ___.",["llegaste","llegabas","llegas"],"The interrupting event → preterite.","الحدث المقاطِع ← الماضي البسيط."],["f","De repente se ___ la luz.",["fue","iba","va"],"De repente marks a sudden event → preterite.","de repente حدث مفاجئ ← الماضي البسيط."]],
+[["f","¿El regalo? ___ lo di ayer.",["Se","Le","Lo"],"le + lo becomes se lo.","le + lo تصبح se lo."],["f","¿La llave? Ya se ___ devolví.",["la","lo","le"],"la llave is feminine → la.","la llave مؤنث ← la."],["s","LO|LA",[["el libro",0],["la llave",1],["el regalo",0],["la verdad",1],["el café",0],["la casa",1]],"Replace it with lo or la?"],["x","Le lo explico ahora.","Le","Se","le before lo becomes se.","le قبل lo تصبح se."]],
+[["c","tener","future",["tendré","tendrás","tendrá","tendremos","tendréis","tendrán"]],["c","hacer","conditional",["haría","harías","haría","haríamos","haríais","harían"]],["f","Algún día ___ en España.",["viviré","viviría","vivé"],"A future plan → future: viviré.","خطة مستقبلية ← المستقبل: viviré."],["f","Yo no ___ eso.",["diría","deciría","dirí"],"decir has the irregular stem dir-.","decir له جذر شاذ dir-."],["x","Mañana tenremos tiempo.","tenremos","tendremos","tener → tendr- in the future.","tener ← tendr- في المستقبل."]],
+[["c","hablar","subjunctive",["hable","hables","hable","hablemos","habléis","hablen"]],["c","tener","subjunctive",["tenga","tengas","tenga","tengamos","tengáis","tengan"]],["f","Quiero que tú ___ conmigo.",["vengas","vienes","venir"],"querer que + another person → subjunctive.","querer que + شخص آخر ← صيغة الشك."],["f","Ojalá ___ buen tiempo.",["haga","hace","hará"],"ojalá always takes the subjunctive.","ojalá دائما مع صيغة الشك."],["x","Espero que tienes suerte.","tienes","tengas","esperar que → subjunctive.","esperar que ← صيغة الشك."]],
+[["s","INDICATIVE|SUBJUNCTIVE",[["Creo que es verdad",0],["No creo que sea verdad",1],["Sé que vienes",0],["Me alegra que vengas",1],["Es cierto que llueve",0],["Es posible que llueva",1]],"Which mood does each sentence use?"],["f","Me alegra que ___ aquí.",["estés","estás","estar"],"Emotion + que → subjunctive.","المشاعر + que ← صيغة الشك."],["f","Creo que ___ verdad.",["es","sea","ser"],"Creer que (belief) → indicative.","creer que (اعتقاد) ← الصيغة الخبرية."],["f","No creo que ___ verdad.",["sea","es","ser"],"No creer que (doubt) → subjunctive.","no creer que (شك) ← صيغة الشك."],["x","Dudo que llegan a tiempo.","llegan","lleguen","dudar que → subjunctive.","dudar que ← صيغة الشك."]],
+[["s","REGULAR|IRREGULAR",[["habla",0],["ven",1],["come",0],["haz",1],["escucha",0],["pon",1]],"Regular or irregular tú command?"],["f","___ aquí, por favor.",["Ven","Viene","Vienes"],"venir → ven (irregular).","venir ← ven (شاذ)."],["f","No ___ tan rápido.",["hables","habla","hablas"],"A negative tú command uses the subjunctive.","النهي يستخدم صيغة الشك."],["f","___ cuidado con el coche.",["Ten","Tienes","Tener"],"tener → ten.","tener ← ten."],["x","No habla tan rápido.","habla","hables","Negative command → subjunctive.","النهي ← صيغة الشك."]],
+[["f","Cuando ___, llámame.",["llegues","llegas","llegarás"],"A future time clause → subjunctive.","جملة زمن مستقبلي ← صيغة الشك."],["f","Cuando ___ niño, jugaba mucho.",["era","sea","seas"],"A past habit (not future) → indicative.","عادة ماضية (ليست مستقبلا) ← الصيغة الخبرية."],["f","Busco un piso que ___ terraza.",["tenga","tiene","tener"],"An unknown, wished-for thing → subjunctive.","شيء غير معروف ومرغوب ← صيغة الشك."],["f","Vivo en un piso que ___ terraza.",["tiene","tenga","tener"],"A real, known thing → indicative.","شيء حقيقي معروف ← الصيغة الخبرية."],["x","Esperaré hasta que terminas.","terminas","termines","hasta que about the future → subjunctive.","hasta que عن المستقبل ← صيغة الشك."]],
+[["c","tener","imperfect subjunctive",["tuviera","tuvieras","tuviera","tuviéramos","tuvierais","tuvieran"]],["f","Si ___ dinero, viajaría.",["tuviera","tendría","tengo"],"si + an unlikely condition → imperfect subjunctive.","si + شرط غير مرجح ← صيغة الشك الماضية."],["f","Si fuera tú, no lo ___.",["haría","hiciera","hago"],"The result clause → conditional.","جواب الشرط ← الشرطي."],["f","Habla como si lo ___ todo.",["supiera","sabe","sabría"],"como si → imperfect subjunctive.","como si ← صيغة الشك الماضية."],["x","Si tendría tiempo, iría.","tendría","tuviera","Never use the conditional right after si.","لا نستخدم الشرطي مباشرة بعد si."]],
+[["f","Se ___ pisos.",["venden","vende","vendemos"],"A plural thing → plural verb: se venden.","شيء جمع ← فعل جمع: se venden."],["f","El edificio fue ___ en 1920.",["construido","construida","construyó"],"The participle agrees with el edificio (masculine).","اسم المفعول يطابق el edificio (مذكر)."],["f","La novela fue ___.",["publicada","publicado","publicó"],"la novela is feminine → -a.","la novela مؤنث ← -a."],["x","Aquí se hablan español.","hablan","habla","español is one thing → se habla.","español مفرد ← se habla."]],
+[["s","CONTRAST|RESULT",[["sin embargo",0],["por lo tanto",1],["aunque",0],["así que",1],["en cambio",0],["por eso",1]],"Does it show contrast or a result?"],["f","No estudió, ___ suspendió.",["por lo tanto","sin embargo","aunque"],"Cause → result: por lo tanto.","سبب ← نتيجة: por lo tanto."],["f","Es caro; ___, vale la pena.",["sin embargo","por lo tanto","además"],"Contrast: sin embargo.","تناقض: sin embargo."],["f","A pesar ___ frío, fuimos.",["del","de la","que"],"a pesar de + el → del.","a pesar de + el ← del."],["x","Aunque llueve mañana, saldremos.","llueve","llueva","aunque about an uncertain future → subjunctive.","aunque عن مستقبل غير مؤكد ← صيغة الشك."]],
+[["f","«Estoy cansado» → Dijo que ___ cansado.",["estaba","está","estuvo"],"Present → imperfect when reported.","المضارع ← الماضي الناقص عند النقل."],["f","«Iré» → Dijo que ___.",["iría","irá","fue"],"Future → conditional when reported.","المستقبل ← الشرطي عند النقل."],["f","«¿Quieres café?» → Me preguntó ___ quería café.",["si","que","qué"],"A yes/no question is reported with si.","سؤال نعم/لا يُنقل بـ si."],["x","Me contó que ha vivido en Chile.","ha","había","Perfect → pluperfect: había vivido.","المضارع التام ← الماضي التام: había vivido."]],
+[["c","haber","imperfect",["había","habías","había","habíamos","habíais","habían"]],["f","Acabo ___ terminar.",["de","a","que"],"acabar DE + infinitive.","acabar de + المصدر."],["f","Volvió ___ llamar.",["a","de","en"],"volver A + infinitive.","volver a + المصدر."],["f","Llevo tres años ___ español.",["estudiando","estudiar","estudiado"],"llevar + time + gerund (-ando / -iendo).","llevar + مدة + اسم الفاعل (-ando / -iendo)."],["x","He dejado a fumar.","a","de","dejar DE + infinitive.","dejar de + المصدر."]],
+[["s","SER|ESTAR",[["listo = clever",0],["listo = ready",1],["rico = rich",0],["rico = tasty",1],["malo = bad",0],["malo = ill",1]],"Which verb gives this meaning?"],["f","La sopa ___ muy rica.",["está","es","son"],"Tasty food → estar rico.","طعام لذيذ ← estar rico."],["f","¿Ya ___ listo? Nos vamos.",["estás","eres","es"],"Ready → estar listo.","جاهز ← estar listo."],["f","Mi hermano ___ muy listo: saca buenas notas.",["es","está","están"],"Clever → ser listo.","ذكي ← ser listo."],["x","La fruta todavía es verde.","es","está","Unripe → estar verde.","غير ناضج ← estar verde."]],
+[["f","Este examen es pan ___.",["comido","fácil","rico"],"ser pan comido = a piece of cake.","ser pan comido = سهل جدا."],["f","Te echo de ___.",["menos","más","nada"],"echar de menos = to miss.","echar de menos = يفتقد."],["f","Ese coche cuesta un ___ de la cara.",["ojo","brazo","pie"],"Spanish says an eye of the face, not an arm.","الإسبانية تقول «عين من الوجه» وليس ذراعا."],["f","Metí la ___ en la reunión.",["pata","pierna","mano"],"meter la pata = to put your foot in it.","meter la pata = يرتكب زلة."],["x","Me estás tomando el cabello.","cabello","pelo","The idiom is tomar el pelo.","التعبير هو tomar el pelo."]],
+[["f","Iré, a no ser que ___.",["llueva","llueve","lloverá"],"a no ser que always takes the subjunctive.","a no ser que دائما مع صيغة الشك."],["f","Digas lo que ___, tengo razón.",["digas","dices","dirás"],"The repeated pattern: digas lo que digas.","النمط المكرر: digas lo que digas."],["f","Por mucho que lo ___, no puedo.",["intente","intento","intentaré"],"A general concession → subjunctive.","تنازل عام ← صيغة الشك."],["f","A medida que ___ el tiempo, mejoro.",["pasa","pase","pasó"],"A real ongoing process → indicative.","عملية حقيقية مستمرة ← الصيغة الخبرية."],["x","Te lo presto con tal de que me lo devuelves.","devuelves","devuelvas","con tal de que → subjunctive.","con tal de que ← صيغة الشك."]],
+[["s","INFORMAL|FORMAL",[["¿Puedes repetirlo?",0],["¿Podría repetirlo?",1],["Hola, Ana",0],["Estimado señor",1],["Un abrazo",0],["Atentamente",1]],"Informal (tú) or formal (usted)?"],["f","Le agradecería que me ___ pronto.",["respondiera","responda","responde"],"Conditional + que → imperfect subjunctive.","الشرطي + que ← صيغة الشك الماضية."],["f","¿___ usted repetirlo, por favor?",["Podría","Podrías","Puedes"],"usted uses the third person: podría.","usted يأخذ صيغة الغائب: podría."],["x","Quedo a tu disposición, señor García.","tu","su","Formal → su disposición.","رسمي ← su disposición."]],
+[["f","No cabe duda de que ___ un desafío.",["es","sea","ser"],"Certainty (no cabe duda) → indicative.","اليقين ← الصيغة الخبرية."],["f","No es que no ___, es que no puedo.",["quiera","quiero","querré"],"No es que → subjunctive.","no es que ← صيغة الشك."],["f","___ mi punto de vista, hay que actuar.",["Desde","En","Por"],"The fixed phrase is desde mi punto de vista.","العبارة الثابتة: desde mi punto de vista."],["f","En cuanto ___ la economía, hay dudas.",["a","de","que"],"en cuanto a = regarding.","en cuanto a = فيما يتعلق بـ."],["x","Cabe destacar que los datos sean recientes.","sean","son","Stating a fact → indicative.","تقرير حقيقة ← الصيغة الخبرية."]],
+[["c","haber","pluperfect subjunctive",["hubiera","hubieras","hubiera","hubiéramos","hubierais","hubieran"]],["f","Si hubiera estudiado, ___ aprobado.",["habría","hubiera","había"],"The result of an unreal past → habría + participle.","نتيجة ماضٍ غير واقعي ← habría + اسم المفعول."],["f","Si me lo ___ dicho, habría venido.",["hubieras","habrías","has"],"si + hubiera(s) + participle.","si + hubiera(s) + اسم المفعول."],["x","Si habría sabido, no habría ido.","habría","hubiera","Never habría right after si.","لا نستخدم habría بعد si مباشرة."]],
+[["s","SPAIN|LATIN AMERICA",[["ordenador",0],["computadora",1],["móvil",0],["celular",1],["coche",0],["carro",1]],"Where would you hear it?"],["f","¿Vosotros ___ de Madrid?",["sois","son","somos"],"vosotros → sois.","vosotros ← sois."],["f","Vos ___ razón.",["tenés","tienes","tiene"],"Voseo: vos tenés.","صيغة vos: vos tenés."],["f","¿Ustedes ___ de México?",["son","sois","es"],"ustedes takes the ellos form: son.","ustedes يأخذ صيغة ellos: son."]],
+[["f","Más vale tarde que ___.",["nunca","jamás","siempre"],"The fixed proverb ends in nunca.","المثل الثابت ينتهي بـ nunca."],["f","No hay mal que por bien no ___.",["venga","viene","vendrá"],"After a negative antecedent → subjunctive.","بعد سابق منفي ← صيغة الشك."],["f","A quien madruga, Dios ___ ayuda.",["le","lo","la"],"Indirect object → le.","المفعول غير المباشر ← le."],["x","Poco por poco se va lejos.","por","a","The phrase is poco a poco.","العبارة هي poco a poco."]],
+[["f","Es un autor ___ obra es universal.",["cuya","cuyo","que"],"cuyo agrees with the thing owned: obra → cuya.","cuyo يطابق المملوك: obra ← cuya."],["f","Llegó tarde, lo ___ molestó a todos.",["cual","que","cuyo"],"lo cual refers to the whole idea.","lo cual يشير إلى الفكرة كلها."],["f","Un país ___ historia es larga.",["cuya","cuyo","cuyos"],"historia is feminine → cuya.","historia مؤنث ← cuya."],["x","La casa cuyo puerta es roja.","cuyo","cuya","puerta is feminine → cuya.","puerta مؤنث ← cuya."]],
+[["f","Me caí en la calle y estoy muy ___.",["avergonzado","embarazado","sensible"],"Embarrassed = avergonzado.","محرج = avergonzado."],["f","El presidente ___ es joven.",["actual","verdadero","real"],"actual means current.","actual تعني الحالي."],["f","Compré libros en la ___.",["librería","biblioteca","libraría"],"librería = bookshop; biblioteca = library.","librería = متجر كتب؛ biblioteca = مكتبة عامة."],["f","No me di ___ del error.",["cuenta","realicé","cuento"],"darse cuenta = to realise.","darse cuenta = يدرك."],["x","Es muy sensible: siempre toma decisiones lógicas.","sensible","sensata","Logical, wise = sensata; sensible = sensitive.","عاقلة = sensata؛ sensible = حساسة."]]
+];
+
+/* ---------- Topic packs: beyond everyday speech ---------- */
+const PACKS=[
+{t:"Salud y cuerpo",en:"Health & body",ta:"الصحة والجسم",lv:"A2",u:1,
+v:"la cabeza=the head=الرأس|el estómago=the stomach=المعدة|el médico=the doctor=الطبيب|la fiebre=the fever=الحمّى|doler=to hurt=يؤلم|la receta=the prescription=الوصفة الطبية|el hospital=the hospital=المستشفى|sano=healthy=صحي",
+s:"Me duele la cabeza.=My head hurts.=رأسي يؤلمني.|Tengo fiebre desde ayer.=I have had a fever since yesterday.=عندي حمّى منذ أمس.|Necesito ver a un médico.=I need to see a doctor.=أحتاج أن أرى طبيبا.|¿Dónde está el hospital?=Where is the hospital?=أين المستشفى؟|El médico me dio una receta.=The doctor gave me a prescription.=أعطاني الطبيب وصفة.|Hay que comer sano.=One must eat healthily.=يجب أن نأكل طعاما صحيا."},
+{t:"Trabajo y negocios",en:"Work & business",ta:"العمل والأعمال",lv:"B1",u:2,
+v:"la empresa=the company=الشركة|el jefe=the boss=المدير|el sueldo=the salary=الراتب|la entrevista=the interview=المقابلة|el cliente=the client=العميل|el contrato=the contract=العقد|negociar=to negotiate=يتفاوض|contratar=to hire=يوظّف",
+s:"Trabajo en una empresa grande.=I work at a big company.=أعمل في شركة كبيرة.|Mi jefe es muy exigente.=My boss is very demanding.=مديري متطلب جدا.|Mañana tengo una entrevista.=Tomorrow I have an interview.=غدا عندي مقابلة.|Firmamos el contrato ayer.=We signed the contract yesterday.=وقّعنا العقد أمس.|El cliente quiere negociar el precio.=The client wants to negotiate the price.=العميل يريد التفاوض على السعر.|Van a contratar a dos personas.=They are going to hire two people.=سيوظفون شخصين."},
+{t:"Tecnología",en:"Technology",ta:"التقنية",lv:"B1",u:2,
+v:"la pantalla=the screen=الشاشة|la contraseña=the password=كلمة المرور|descargar=to download=يحمّل|la aplicación=the app=التطبيق|el archivo=the file=الملف|la red=the network=الشبكة|guardar=to save=يحفظ|la inteligencia artificial=artificial intelligence=الذكاء الاصطناعي",
+s:"Olvidé mi contraseña.=I forgot my password.=نسيت كلمة المرور.|Descarga la aplicación gratis.=Download the app for free.=حمّل التطبيق مجانا.|No puedo abrir el archivo.=I cannot open the file.=لا أستطيع فتح الملف.|La pantalla está rota.=The screen is broken.=الشاشة مكسورة.|Guarda el documento antes de salir.=Save the document before leaving.=احفظ المستند قبل الخروج.|La inteligencia artificial cambia el mundo.=Artificial intelligence is changing the world.=الذكاء الاصطناعي يغير العالم."},
+{t:"Ciencia y naturaleza",en:"Science & nature",ta:"العلوم والطبيعة",lv:"B1",u:2,
+v:"el planeta=the planet=الكوكب|el desierto=the desert=الصحراء|el mar=the sea=البحر|la montaña=the mountain=الجبل|el clima=the climate=المناخ|la energía=energy=الطاقة|investigar=to research=يبحث علميا|el árbol=the tree=الشجرة",
+s:"El desierto es muy seco.=The desert is very dry.=الصحراء جافة جدا.|El clima está cambiando.=The climate is changing.=المناخ يتغير.|Los científicos investigan el mar.=Scientists research the sea.=العلماء يدرسون البحر.|La energía solar es limpia.=Solar energy is clean.=الطاقة الشمسية نظيفة.|Subimos a la montaña.=We climbed the mountain.=صعدنا الجبل.|Hay que proteger el planeta.=We must protect the planet.=يجب حماية الكوكب."},
+{t:"Dinero y economía",en:"Money & economy",ta:"المال والاقتصاد",lv:"A2",u:1,
+v:"el precio=the price=السعر|pagar=to pay=يدفع|la tarjeta=the card=البطاقة|el banco=the bank=البنك|gastar=to spend=ينفق|la factura=the bill=الفاتورة|el impuesto=the tax=الضريبة|la inflación=inflation=التضخم",
+s:"¿Cuál es el precio?=What is the price?=ما السعر؟|¿Puedo pagar con tarjeta?=Can I pay by card?=هل يمكنني الدفع بالبطاقة؟|Gasto mucho en comida.=I spend a lot on food.=أنفق كثيرا على الطعام.|Tengo que pagar la factura.=I have to pay the bill.=يجب أن أدفع الفاتورة.|El banco cierra a las tres.=The bank closes at three.=البنك يغلق في الثالثة.|La inflación sube cada año.=Inflation rises every year.=التضخم يرتفع كل عام."},
+{t:"Noticias y política",en:"News & politics",ta:"الأخبار والسياسة",lv:"B2",u:4,
+v:"el gobierno=the government=الحكومة|las elecciones=the elections=الانتخابات|la ley=the law=القانون|el periódico=the newspaper=الصحيفة|votar=to vote=يصوّت|el ciudadano=the citizen=المواطن|la noticia=the news item=الخبر|el acuerdo=the agreement=الاتفاق",
+s:"Leo el periódico cada mañana.=I read the newspaper every morning.=أقرأ الصحيفة كل صباح.|El gobierno aprobó una nueva ley.=The government passed a new law.=أقرت الحكومة قانونا جديدا.|Los ciudadanos votan en las elecciones.=Citizens vote in the elections.=المواطنون يصوتون في الانتخابات.|¿Has visto la noticia?=Have you seen the news?=هل رأيت الخبر؟|Los dos países firmaron un acuerdo.=The two countries signed an agreement.=وقّع البلدان اتفاقا.|Todos somos iguales ante la ley.=We are all equal before the law.=كلنا متساوون أمام القانون."},
+{t:"Viajes y transporte",en:"Travel & transport",ta:"السفر والمواصلات",lv:"A2",u:1,
+v:"el billete=the ticket=التذكرة|el aeropuerto=the airport=المطار|la maleta=the suitcase=الحقيبة|el pasaporte=the passport=جواز السفر|la estación=the station=المحطة|reservar=to book=يحجز|el retraso=the delay=التأخير|la salida=the exit=المخرج",
+s:"Quiero reservar una habitación.=I want to book a room.=أريد حجز غرفة.|¿Dónde está la estación?=Where is the station?=أين المحطة؟|Perdí mi pasaporte.=I lost my passport.=أضعت جواز سفري.|El vuelo tiene un retraso.=The flight has a delay.=الرحلة متأخرة.|Mi maleta pesa mucho.=My suitcase is very heavy.=حقيبتي ثقيلة جدا.|Un billete de ida y vuelta, por favor.=A return ticket, please.=تذكرة ذهاب وعودة، من فضلك."},
+{t:"Emociones y relaciones",en:"Feelings & relationships",ta:"المشاعر والعلاقات",lv:"B1",u:2,
+v:"el amor=love=الحب|enfadado=angry=غاضب|triste=sad=حزين|el miedo=fear=الخوف|la confianza=trust=الثقة|enamorarse=to fall in love=يقع في الحب|la pareja=the partner=الشريك|perdonar=to forgive=يسامح",
+s:"Estoy triste hoy.=I am sad today.=أنا حزين اليوم.|¿Por qué estás enfadado?=Why are you angry?=لماذا أنت غاضب؟|Tengo miedo de volar.=I am afraid of flying.=أخاف من الطيران.|Se enamoraron en Sevilla.=They fell in love in Seville.=وقعا في الحب في إشبيلية.|La confianza es muy importante.=Trust is very important.=الثقة مهمة جدا.|Te perdono.=I forgive you.=أسامحك."},
+{t:"Arte y cultura",en:"Art & culture",ta:"الفن والثقافة",lv:"B2",u:4,
+v:"el museo=the museum=المتحف|el cuadro=the painting=اللوحة|el escritor=the writer=الكاتب|la poesía=poetry=الشعر|el siglo=the century=القرن|la obra=the work=العمل الفني|la arquitectura=architecture=العمارة|el idioma=the language=اللغة",
+s:"El museo abre los domingos.=The museum opens on Sundays.=المتحف يفتح أيام الأحد.|Este cuadro es del siglo XVII.=This painting is from the 17th century.=هذه اللوحة من القرن السابع عشر.|La Alhambra tiene una arquitectura árabe.=The Alhambra has Arab architecture.=قصر الحمراء له عمارة عربية.|Cervantes es un escritor famoso.=Cervantes is a famous writer.=ثيربانتس كاتب مشهور.|Muchas palabras españolas vienen del árabe.=Many Spanish words come from Arabic.=كلمات إسبانية كثيرة أصلها عربي.|Me encanta la poesía.=I love poetry.=أعشق الشعر."},
+{t:"Deportes",en:"Sports",ta:"الرياضة",lv:"A2",u:1,
+v:"el equipo=the team=الفريق|el jugador=the player=اللاعب|el gol=the goal=الهدف|entrenar=to train=يتدرب|el campeonato=the championship=البطولة|correr=to run=يركض|el estadio=the stadium=الملعب|empatar=to draw (tie)=يتعادل",
+s:"Mi equipo ganó el campeonato.=My team won the championship.=فريقي فاز بالبطولة.|El jugador marcó un gol.=The player scored a goal.=اللاعب سجّل هدفا.|Entreno tres veces por semana.=I train three times a week.=أتدرب ثلاث مرات في الأسبوع.|El estadio está lleno.=The stadium is full.=الملعب ممتلئ.|Empataron uno a uno.=They drew one all.=تعادلا واحد لواحد.|Me gusta correr por la mañana.=I like to run in the morning.=أحب الركض في الصباح."}];
+
+/* ---------- Sounds of Spanish (true beginner start) ---------- */
+const SOUNDS=[
+{h:"A E I O U",en:"Five pure vowels. Each one always keeps the same short, clear sound.",ar:"خمسة أحرف علة صافية، لكل منها صوت ثابت وقصير وواضح.",ex:["casa","mesa","libro","foto","luna"]},
+{h:"Ñ",en:"Sounds like ny in canyon.",ar:"تُنطق مثل «ني» في كلمة canyon.",ex:["España","niño","mañana"]},
+{h:"LL · Y",en:"Sound like the y in yes in most countries.",ar:"تُنطقان مثل حرف الياء في أغلب البلدان.",ex:["llave","calle","yo"]},
+{h:"R · RR",en:"RR is a strong rolled r, like a firm Arabic ر. A single r between vowels is one quick tap.",ar:"RR راء مكررة قوية مثل الراء العربية المشددة، والراء المفردة بين حرفي علة نقرة خفيفة.",ex:["perro","pero","carro","caro"]},
+{h:"J · GE · GI",en:"A breathy sound from the throat, very close to Arabic خ.",ar:"صوت من الحلق قريب جدا من حرف الخاء.",ex:["jugar","gente","hijo"]},
+{h:"H",en:"The letter h is always silent.",ar:"حرف h لا يُنطق أبدا.",ex:["hola","hotel","hoy"]},
+{h:"Z · CE · CI",en:"Like th in think in Spain (Arabic ث); like s in Latin America.",ar:"مثل الثاء في إسبانيا، ومثل السين في أمريكا اللاتينية.",ex:["zapato","cena","ciudad"]},
+{h:"´ Stress",en:"The accent mark shows the stressed syllable: está, café, árbol.",ar:"علامة النبر تبيّن المقطع المشدد: está، café، árbol.",ex:["está","café","árbol"]}];
+
+const LEXS2="mal=bad / evil=شر|hubiera=had (subj.)=لو كان قد|estudiado=studied=درست|habría=would have=لكان|aprobado=passed=نجحت|hubieras=you had (subj.)=لو كنت قد|venido=come=أتيت|aprovechado=made the most of=استغللت|oportunidad=opportunity=فرصة|haberlo=having it=كوني قد|sabido=known=عرفت|arrepiento=I regret=أندم|haber=to have (done)=أن أكون قد|llegado=arrived=وصلت|sido=been=كان|error=mistake=خطأ|vosotros=you all (Spain)=أنتم|sois=you all are=أنتم|ustedes=you all=أنتم|vos=you (Argentina)=أنت|tenés=you have (vos)=لديك|celular=mobile phone=جوال|batería=battery=بطارية|ordenador=computer=حاسوب|nuevo=new=جديد|argentina=Argentina=الأرجنتين|dicen=they say=يقولون|che=hey (Argentina)=يا صاح|vale=is worth=يستحق|bien=good=خير|venga=comes (subj.)=يأتي|quien=whoever=من|madruga=gets up early=يبكّر|dios=God=الله|ayuda=helps=يساعد|boca=mouth=فم|cerrada=closed=مغلق|entran=enter=تدخل|moscas=flies=ذباب|dicho=said=قيل|autor=author=كاتب|cuya=whose=الذي (ملكية)|obra=work=عمل|universal=universal=عالمي|llegó=arrived=وصل|cual=which=الذي|molestó=bothered=أزعج|todos=everyone=الجميع|resulta=turns out=يتبين|evidente=evident=واضح|llegada=arrival=وصول|retrasó=was delayed=تأخر|consiguiente=consequent=بالتالي|análisis=analysis=تحليل|incompleto=incomplete=غير مكتمل|ámbito=field=مجال|científico=scientific=علمي|consenso=consensus=إجماع|hermana=sister=أخت|embarazada=pregnant=حامل|avergonzado=embarrassed=محرج|actual=current=حالي|compleja=complex=معقدة|realizar=to carry out=تنفيذ|estudio=study=دراسة|cuenta=account (darse cuenta)=إدراك|compré=I bought=اشتريت|librería=bookshop=متجر كتب|duele=hurts=يؤلم|cabeza=head=رأس|fiebre=fever=حمّى|ver=to see=رؤية|médico=doctor=طبيب|hospital=hospital=مستشفى|dio=gave=أعطى|receta=prescription=وصفة|comer=to eat=أكل|sano=healthily=صحيا|empresa=company=شركة|grande=big=كبيرة|jefe=boss=مدير|exigente=demanding=متطلب|entrevista=interview=مقابلة|firmamos=we signed=وقّعنا|contrato=contract=عقد|cliente=client=عميل|negociar=to negotiate=التفاوض|precio=price=سعر|contratar=to hire=توظيف|personas=people=أشخاص|olvidé=I forgot=نسيت|contraseña=password=كلمة المرور|descarga=download!=حمّل|aplicación=app=تطبيق|gratis=free=مجانا|archivo=file=ملف|pantalla=screen=شاشة|rota=broken=مكسورة|guarda=save!=احفظ|salir=to leave=الخروج|inteligencia=intelligence=ذكاء|artificial=artificial=اصطناعي|cambia=changes=يغير|mundo=world=عالم|desierto=desert=صحراء|seco=dry=جاف|clima=climate=مناخ|cambiando=changing=يتغير|científicos=scientists=علماء|investigan=research=يبحثون|mar=sea=بحر|energía=energy=طاقة|solar=solar=شمسية|limpia=clean=نظيفة|subimos=we climbed=صعدنا|montaña=mountain=جبل|proteger=to protect=حماية|planeta=planet=كوكب|cuál=which / what=ما|puedo=can I=هل يمكنني|pagar=to pay=الدفع|tarjeta=card=بطاقة|gasto=I spend=أنفق|comida=food=طعام|factura=bill=فاتورة|banco=bank=بنك|cierra=closes=يغلق|inflación=inflation=تضخم|sube=rises=يرتفع|periódico=newspaper=صحيفة|gobierno=government=حكومة|aprobó=passed=أقرّ|nueva=new=جديدة|ley=law=قانون|ciudadanos=citizens=مواطنون|votan=vote=يصوتون|elecciones=elections=انتخابات|noticia=news item=خبر|países=countries=بلدان|firmaron=signed=وقّعوا|acuerdo=agreement=اتفاق|iguales=equal=متساوون|ante=before=أمام|reservar=to book=حجز|habitación=room=غرفة|estación=station=محطة|perdí=I lost=أضعت|pasaporte=passport=جواز سفر|vuelo=flight=رحلة طيران|retraso=delay=تأخير|maleta=suitcase=حقيبة|pesa=weighs=تزن|billete=ticket=تذكرة|ida=outward trip=ذهاب|y=and=و|vuelta=return=عودة|triste=sad=حزين|enfadado=angry=غاضب|miedo=fear=خوف|volar=to fly=الطيران|enamoraron=fell in love=وقعا في الحب|sevilla=Seville=إشبيلية|confianza=trust=ثقة|importante=important=مهم|perdono=I forgive=أسامح|museo=museum=متحف|abre=opens=يفتح|domingos=Sundays=أيام الأحد|cuadro=painting=لوحة|siglo=century=قرن|xvii=17th=السابع عشر|alhambra=the Alhambra=قصر الحمراء|arquitectura=architecture=عمارة|árabe=Arab / Arabic=عربي|cervantes=Cervantes=ثيربانتس|escritor=writer=كاتب|famoso=famous=مشهور|muchas=many=كثيرة|palabras=words=كلمات|españolas=Spanish=إسبانية|vienen=come=تأتي|poesía=poetry=شعر|equipo=team=فريق|ganó=won=فاز|campeonato=championship=بطولة|jugador=player=لاعب|marcó=scored=سجّل|gol=goal=هدف|entreno=I train=أتدرب|veces=times=مرات|estadio=stadium=ملعب|lleno=full=ممتلئ|empataron=they drew=تعادلوا|uno=one=واحد|correr=to run=الركض";
+
+
+/* ---------- Decks: days, topic packs, AI lessons ---------- */
+const DECKS={},ALLV=[],ALLS=[],byKey={};
+const rows=x=>typeof x==='string'?x.split('|').map(p=>p.split('=')):x;
+function mkItems(deck,list,t,pre){return rows(list).map(([es,en,ar],j)=>{const it={es,en,ar:ar||'',k:`${pre}${t}${j}`,t,j,deck,u:deck.u};byKey[it.k]=it;(t==='v'?ALLV:ALLS).push(it);return it})}
+function addDeck(deck,v,s,pre){deck.V=mkItems(deck,v,'v',pre);deck.S=mkItems(deck,s,'s',pre);DECKS[deck.id]=deck;return deck}
+const D=RAW.map((r,i)=>addDeck({id:String(i+1),kind:'day',n:i+1,u:Math.floor(i/5),t:r.t,tip:r.tip,ta:r.ta,g:GR[i]},r.v,r.s,`d${i+1}`));
+const PK=PACKS.map((r,i)=>addDeck({id:'p'+(i+1),kind:'pack',u:r.u,lv:r.lv,t:r.t,en:r.en,ta:r.ta},r.v,r.s,`p${i+1}`));
+const plan=deck=>deck.kind==='day'?['w1','w2','gram','ph']:['w1','w2','ph'];
+const STEP={w1:'New words',w2:'More words + first phrases',gram:'Grammar lab (interactive)',ph:'Phrases, listening + speaking'};
+
+/* ---------- Text helpers & word hints ---------- */
+const PUN=/[¿?¡!.,;:«»"]/g;
+const tok=s=>s.replace(PUN,'').split(/\s+/).filter(Boolean);
+const n2=s=>s.toLowerCase().replace(PUN,'').replace(/\s+/g,' ').trim();
+const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'');
+const n1=s=>strip(n2(s));
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const LEX={},LEXN={};
+function addLex(es,en,ar){es=(es||'').toLowerCase();if(!es||LEX[es])return;LEX[es]={en,ar:ar||''};LEXN[strip(es)]=LEXN[strip(es)]||LEX[es]}
+(LEXS+'|'+LEXS2).split('|').forEach(p=>{const [es,en,ar]=p.split('=');addLex(es,en,ar)});
+const lexVocab=list=>list.forEach(v=>{const w=v.es.replace(/^(el|la|los|las|un|una) /,'');if(!w.includes(' '))addLex(w,v.en,v.ar)});
+lexVocab(ALLV);
+const hint=w=>{w=(w||'').toLowerCase();return LEX[w]||LEXN[strip(w)]||null};
+function wrapEs(s){return s.split(/\s+/).map(t=>{const m=t.match(/^([¿¡«"]*)(.*?)([?!.,;:»"]*)$/);const h=hint(m[2]);return esc(m[1])+(h?`<span class="w" tabindex="0" role="button" data-es="${esc(m[2])}" data-en="${esc(h.en)}" data-ar="${esc(h.ar)}">${esc(m[2])}</span>`:esc(m[2]))+esc(m[3])}).join(' ')}
+function wrapEn(en,es){const cands=[...new Set(tok(es))];return en.split(/\s+/).map(t=>{const m=t.match(/^(["“']*)(.*?)([?!.,;:"”]*)$/);const c=m[2].toLowerCase();const hits=[];
+ if(c&&c!=='to')for(const w of cands){const h=hint(w);if(!h)continue;const ws=h.en.toLowerCase().split(/[^a-z']+/);if(ws.includes(c)||ws.includes(c.replace(/s$/,''))||(c.endsWith('ing')&&ws.includes(c.slice(0,-3))))hits.push(w)}
+ return esc(m[1])+(hits.length?`<span class="w" tabindex="0" role="button" data-es="${esc(hits.slice(0,3).join(' / '))}" data-en="${esc(m[2])}">${esc(m[2])}</span>`:esc(m[2]))+esc(m[3])}).join(' ')}
+function showPop(el){const p=$('#pop');p.innerHTML=`<b>${esc(el.dataset.es)}</b>${el.dataset.ar&&isAr()?AR(el.dataset.ar):`<span>${esc(el.dataset.en)}</span>`}`;p.hidden=false;const r=el.getBoundingClientRect();const pw=p.offsetWidth,ph=p.offsetHeight;let x=r.left+r.width/2-pw/2;x=Math.max(8,Math.min(innerWidth-pw-8,x));let y=r.bottom+8;if(y+ph>innerHeight-8)y=r.top-ph-8;p.style.left=x+'px';p.style.top=y+'px';say(el.dataset.es.split(' / ')[0])}
+document.addEventListener('click',ev=>{const w=ev.target.closest('.w');if(w){showPop(w);return}$('#pop').hidden=true},true);
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.classList&&ev.target.classList.contains('w')){ev.preventDefault();ev.stopPropagation();showPop(ev.target)}},true);
+addEventListener('scroll',()=>$('#pop').hidden=true,true);
+
+/* ---------- State ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>fmt(new Date());
+const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return fmt(d)};
+const KEY='rashedingo-v1';
+let S={v:1,done:{},les:{},xp:0,streak:0,last:'',td:'',tn:0,mist:{},mute:false,snd:0,best:0,ai:[],upd:0};
+const fix=()=>{S.les=S.les||{};S.ai=Array.isArray(S.ai)?S.ai:[];for(const n in S.done)S.les[n]=4;loadAI()};
+let dbRef=null,rt=null;
+function save(){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}queueRemote()}
+function queueRemote(){if(!dbRef)return;clearTimeout(rt);rt=setTimeout(()=>{dbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},1200)}
+function bump(xp){const t=today();if(S.td!==t){S.td=t;S.tn=0}S.tn++;S.xp+=xp;if(S.last!==t){S.streak=S.last===yest()?S.streak+1:1;S.last=t}save()}
+const streakNow=()=>(S.last===today()||S.last===yest())?S.streak:0;
+const isDone=n=>S.done[n]!=null;
+const lesOf=id=>S.les[id]||0;
+const deckDone=d=>d.kind==='day'?isDone(d.n):lesOf(d.id)>=plan(d).length;
+const unlocked=n=>n===1||isDone(n)||lesOf(String(n))>0||isDone(n-1);
+const curDay=()=>{for(const d of D)if(!isDone(d.n))return d.n;return D.length+1};
+const curUnit=()=>Math.min(UNITS.length-1,Math.floor((Math.min(curDay(),D.length)-1)/5));
+function seen(x){const need=x.t==='v'?(x.j<4?1:2):(x.j<2?2:plan(x.deck).length);return deckDone(x.deck)||lesOf(x.deck.id)>=need}
+function loadAI(){(S.ai||[]).forEach(r=>{if(!r||!r.id||DECKS['a'+r.id])return;try{const d=addDeck({id:'a'+r.id,kind:'ai',u:r.u|0,lv:r.lv,t:r.t,en:r.en,ta:r.ta},r.v,r.s,'a'+r.id);(r.g||[]).forEach(g=>addLex(g[0],g[1],g[2]));lexVocab(d.V)}catch(e){}})}
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S={...S,...j}}catch(e){}
+fix();
+
+/* ---------- Sound ---------- */
+let AC=null;
+function tone(seq){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime+.01;seq.forEach(([f,d,st,type])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(.05,t0+st);g.gain.exponentialRampToValueAtTime(.001,t0+st+d);o.connect(g).connect(AC.destination);o.start(t0+st);o.stop(t0+st+d+.02)})}catch(e){}}
+const SFX={ok:()=>tone([[660,.1,0],[990,.16,.09]]),bad:()=>tone([[220,.16,0,'sawtooth'],[160,.22,.13,'sawtooth']]),tap:()=>tone([[540,.04,0,'triangle']]),win:()=>tone([[523,.12,0],[659,.12,.12],[784,.12,.24],[1047,.35,.36]]),pop:()=>tone([[880,.06,0,'triangle'],[1320,.08,.05,'triangle']])};
+function setMute(){$('#mute').textContent=S.mute?'SFX OFF':'SFX ON';$('#mute').setAttribute('aria-pressed',S.mute)}
+$('#mute').onclick=()=>{S.mute=!S.mute;save();setMute();SFX.tap()};
+function applyLang(){document.querySelectorAll('[data-ar]').forEach(el=>{if(el.dataset.en==null)el.dataset.en=el.textContent;el.textContent=isAr()?el.dataset.ar:el.dataset.en;el.dir=isAr()?'auto':''});$('#lang').textContent=isAr()?'English':'عربي';document.documentElement.lang=isAr()?'ar':'en'}
+function setLang(l){S.lang=l;save();applyLang();render()}
+$('#lang').onclick=()=>{SFX.tap();setLang(isAr()?'en':'ar')};
+
+/* ---------- Render ---------- */
+const pips=(n,of)=>`<span class="pips">${Array.from({length:of},(_,j)=>`<i class="${j<n?'on':''}"></i>`).join('')}</span>`;
+function render(){
+ setMute();$('#pStreak').textContent=streakNow();$('#pXp').textContent=S.xp;
+ const tn=S.td===today()?S.tn:0;$('#gTxt').textContent=Math.min(tn,4)+' / 4';$('#gBar').style.width=Math.min(100,tn/4*100)+'%';
+ const cd=curDay(),cu=curUnit();
+ $('#lv').innerHTML=UNITS.map((u,i)=>`<span class="${i<=cu?'on':''}">${u.lv}</span>`).join('');
+ const nd=Object.keys(S.done).length;
+ $('#lvTxt').textContent=cd>D.length?K('Path complete: from first sounds to C2. Keep it alive with topics, review and the tutor.','أكملت المسار من أول الأصوات حتى C2. حافظ عليه بالمواضيع والمراجعة والمعلّم.'):K(`Day ${cd} of ${D.length} · ${nd} done · now in ${UNITS[cu].lv}`,`اليوم ${cd} من ${D.length} · أنهيت ${nd} · مستواك الآن ${UNITS[cu].lv}`);
+ const sc=!S.snd&&!Object.keys(S.les).length;
+ let h=`<div class="nw ${sc?'cur':''}" style="--x:0;--c:#2a1410"><button class="node ${S.snd?'done':''}" data-snd="1" aria-label="Start here: the sounds of Spanish">${S.snd?img('wstar',30):img('note',27)}</button><small>${T('Start here: sounds','ابدأ هنا: الأصوات')}</small>${sc?`<span class="buddy">${img('falcon',40)}</span>`:''}</div>`;
+ D.forEach((d,i)=>{const u=UNITS[d.u];
+  if(i%5===0)h+=`<div class="unit" style="--c:${u.c}"><div><b class="px">${u.n}</b><span>${T(u.t,u.ta)}</span></div><button class="btn sm" data-guide="${d.u}">Guide</button></div>`;
+  const st=isDone(d.n)?'done':unlocked(d.n)?'open':'lock';const cur=!sc&&d.n===cd;const ls=lesOf(d.id);
+  h+=`<div class="nw ${cur?'cur':''}" style="--x:${Math.sin((i+1)*.95).toFixed(3)};--c:${u.c}"><button class="node ${st}" data-day="${d.n}" aria-label="Day ${d.n}: ${esc(d.t)}, ${ls} of 4 lessons${st==='lock'?' (locked)':''}">${st==='done'?img('wstar',30):st==='lock'?img('lock',24):d.n}</button>${st!=='lock'?pips(ls,4):''}<small>${esc(d.t)}</small>${cur?`<span class="buddy">${img('falcon',40)}</span>`:''}</div>`});
+ $('#nodes').innerHTML=h;
+ const mc=Object.keys(S.mist).filter(k=>S.mist[k]>0&&byKey[k]).length;
+ $('#revInfo').textContent=mc?`${mc} item${mc>1?'s':''} waiting from your mistakes, plus a mix from what you have learned.`:([...ALLV].some(seen)?'No open mistakes. Review mixes words and sentences you have learned.':'Finish your first lesson to fill the review deck.');
+ $('#best').textContent=S.best?K(`Best: ${S.best}.`,`أفضل نتيجة: ${S.best}.`):'';
+ $('#gym').innerHTML=D.filter(d=>unlocked(d.n)).map(d=>`<button type="button" data-gym="${d.id}">${d.n} · ${esc(d.t)}</button>`).join('');
+ renderTopics();renderWords();
+}
+function packCard(d){const ls=lesOf(d.id),of=plan(d).length;return`<button class="pack ${deckDone(d)?'done':''}" data-deck="${esc(d.id)}"><span class="lvl">${esc(d.lv||'')} ${d.kind==='ai'?'· BY CLAUDE':''}</span><b>${esc(d.t)}</b><span>${T(d.en||'',d.ta)}</span>${pips(ls,of)}</button>`}
+function renderTopics(){$('#packs').innerHTML=PK.map(packCard).join('');const ai=Object.values(DECKS).filter(d=>d.kind==='ai').reverse();$('#aipacks').innerHTML=ai.map(packCard).join('')}
+function renderWords(){const q=$('#wq').value.trim().toLowerCase();let h='',last=null;
+ const list=ALLV.filter(w=>(w.deck.kind==='day'?unlocked(w.deck.n):lesOf(w.deck.id)>0)&&(!q||w.es.toLowerCase().includes(q)||w.en.toLowerCase().includes(q)||w.ar.includes(q)));
+ list.forEach(w=>{if(w.deck!==last){last=w.deck;h+=`<div class="dayhead px">${w.deck.kind==='day'?'DAY '+w.deck.n:'TOPIC'} · ${esc(w.deck.t)}</div>`}h+=`<div class="wrow"><b>${esc(w.es)}</b><span>${M(w)}</span><button class="say" data-say="${esc(w.k)}" aria-label="Play ${esc(w.es)}">▶</button></div>`});
+ $('#words').innerHTML=h||'<p class="note">No words match. Unlock more by finishing lessons.</p>';}
+
+/* ---------- Audio, dictation ---------- */
+let tts=null,dict=null,smp=null,micCb=null,micState='idle';
+const hasEsVoice=()=>{try{return speechSynthesis.getVoices().some(v=>/^es/i.test(v.lang))}catch(e){return false}};
+function sayWeb(t,slow){try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=slow?.6:.95;const vs=speechSynthesis.getVoices();const v=vs.find(v=>/^es-ES/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function say(t,slow){if(!t)return;if(!hasEsVoice()&&tts){tts.speak(t,{language:'es-ES',rate:slow?.7:1}).catch(()=>sayWeb(t,slow));return}sayWeb(t,slow)}
+try{speechSynthesis.getVoices()}catch(e){}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+function modal(html,btns){$('#mbody').innerHTML=html;$('#mbtns').innerHTML='';btns.forEach(([label,fn,c])=>{const b=document.createElement('button');b.className='btn';if(c)b.style.setProperty('--c',c);b.textContent=isAr()&&LB[label]||label;b.onclick=()=>{$('#modal').hidden=true;fn&&fn()};$('#mbtns').append(b)});$('#modal').hidden=false;$('#mbtns button').focus()}
+
+/* ---------- Lesson building: teach first, then test ---------- */
+const learnedV=deck=>deck.kind==='day'?ALLV.filter(x=>x.deck.kind==='day'&&x.deck.n<deck.n):[];
+const chk=it=>PICT[it.es]?{t:'pic',it}:{t:'mc',it,dir:'es'};
+function gramQ(deck){return[{t:'rule',deck},...deck.g.map(g=>({t:'g'+g[0],g})),{t:'bank',it:pick(deck.S.slice(0,2))}]}
+function lessonQ(deck,li){const step=plan(deck)[li],v=deck.V,s=deck.S,a=v.slice(0,4),b=v.slice(4,8);
+ if(step==='w1')return[{t:'word',it:v[0]},chk(v[0]),{t:'word',it:v[1]},chk(v[1]),{t:'mc',it:pick(v.slice(0,2)),dir:'en',pool:v.slice(0,2)},{t:'word',it:v[2]},chk(v[2]),{t:'word',it:v[3]},chk(v[3]),{t:'match',its:a},{t:'hear',it:pick(a),pool:a},{t:'mc',it:pick(a),dir:'en',pool:a}];
+ if(step==='w2')return[{t:'word',it:v[4]},chk(v[4]),{t:'word',it:v[5]},chk(v[5]),{t:'word',it:v[6]},chk(v[6]),{t:'word',it:v[7]},chk(v[7]),{t:'match',its:[...b,pick(a)]},{t:'mc',it:pick(b),dir:'en',pool:v},{t:'phrase',it:s[0]},{t:'bank',it:s[0]},{t:'phrase',it:s[1]},{t:'esen',it:s[1]}];
+ if(step==='gram')return gramQ(deck);
+ return[{t:'phrase',it:s[2]},{t:'bank',it:s[2]},{t:'phrase',it:s[3]},{t:'esen',it:s[3]},{t:'listen',it:s[0]},{t:'phrase',it:s[4]},{t:'bank',it:s[4]},{t:'phrase',it:s[5]},{t:'speak',it:s[5]},{t:'bank',it:s[1]},{t:'listen',it:s[3]},{t:'hear',it:pick(v),pool:v},{t:'match',its:shuf(v).slice(0,5)}];}
+function quizFrom(its,pool){return its.map(it=>it.t==='v'?(PICT[it.es]&&Math.random()<.4?{t:'pic',it}:Math.random()<.5?{t:'mc',it,dir:'es'}:{t:'mc',it,dir:'en',pool}):{t:pick(['bank','listen','esen']),it})}
+const px=w=>({es:w,en:'',ar:'',k:'x'+w,t:'x'});
+function soundsQ(){const out=[];SOUNDS.forEach((s,i)=>{out.push({t:'snd',s});const others=SOUNDS.filter((_,j)=>j!==i).flatMap(o=>o.ex);const w=pick(s.ex);out.push({t:'hear',it:px(w),pool:[...s.ex.filter(x=>x!==w),...shuf(others)].slice(0,5).map(px)})});
+ out.push({t:'hear',it:px('perro'),pool:[px('pero')]},{t:'hear',it:px('caro'),pool:[px('carro')]});return out}
+function build(kind,arg){let ex=[];
+ if(kind==='deck')ex=lessonQ(arg.deck,arg.li);
+ if(kind==='gram')ex=gramQ(arg);
+ if(kind==='sounds')ex=soundsQ();
+ if(kind==='review'){const keys=Object.keys(S.mist).filter(k=>S.mist[k]>0&&byKey[k]).sort((a,b)=>S.mist[b]-S.mist[a]).slice(0,8);const sn=[...ALLV,...ALLS].filter(seen);
+  const its=keys.map(k=>byKey[k]);its.push(...shuf(sn.filter(x=>!keys.includes(x.k))).slice(0,Math.max(0,10-its.length)));ex=quizFrom(shuf(its),sn.filter(x=>x.t==='v'))}
+ if(kind==='jump'){const pool=ALLV.filter(x=>x.deck.kind==='day'&&x.u<arg);ex=quizFrom(shuf([...pool,...ALLS.filter(x=>x.deck.kind==='day'&&x.u<arg)]).slice(0,10),pool)}
+ if(kind==='blitz'){const sn=ALLV.filter(seen);if(sn.length>=4)ex=Array.from({length:80},()=>({t:'mc',it:pick(sn),dir:'es'}))}
+ return ex.map(e=>e.t==='speak'&&!dict?{...e,t:'bank'}:e);}
+
+/* ---------- Lesson engine ---------- */
+let L=null;
+function start(kind,arg){const q=build(kind,arg);if(!q.length){toast(kind==='blitz'?'Learn at least 4 words first.':'Finish a lesson first to unlock this.');return}
+ const mh=kind==='jump'?3:5;L={kind,arg,q,i:0,hearts:mh,mh,total:q.length,prog:0,correct:0,wrong:0,combo:0,t0:Date.now(),state:'ans'};
+ $('#lesson').hidden=false;document.body.style.overflow='hidden';SFX.pop();
+ if(kind==='blitz'){L.total=1;L.endAt=Date.now()+60000;L.tick=setInterval(()=>{if(!L)return;const r=Math.max(0,Math.ceil((L.endAt-Date.now())/1000));$('#lh').textContent=r+'s';$('#lprog').style.width=(100-r/60*100)+'%';if(r<=0&&L.state!=='end')end(true)},250)}
+ show();}
+function close(){if(L&&L.tick)clearInterval(L.tick);L=null;$('#lesson').hidden=true;$('#pop').hidden=true;document.body.style.overflow='';stopMic();render()}
+function prog(){if(L.kind==='blitz')return;$('#lprog').style.width=(L.total?Math.min(100,L.prog/L.total*100):0)+'%';$('#lh').textContent=L.hearts}
+const QA={"Masculine (el) or feminine (la)?":"مذكر (el) أم مؤنث (la)؟","Who is doing it: yo or ellos?":"من يقوم بالفعل: yo أم ellos؟","Which verb fits? (identity → ser, place or state → estar)":"أي فعل يناسب؟ (الهوية ← ser، المكان أو الحالة ← estar)","gusta or gustan?":"gusta أم gustan؟","Regular or irregular participle?":"اسم مفعول منتظم أم شاذ؟","Background scene (imperfect) or event (preterite)?":"مشهد في الخلفية (ناقص) أم حدث (بسيط)؟","Replace it with lo or la?":"نستبدله بـ lo أم la؟","Which mood does each sentence use?":"أي صيغة تستخدمها كل جملة؟","Regular or irregular tú command?":"أمر tú منتظم أم شاذ؟","Does it show contrast or a result?":"هل تدل على تناقض أم نتيجة؟","Which verb gives this meaning?":"أي فعل يعطي هذا المعنى؟","Informal (tú) or formal (usted)?":"غير رسمي (tú) أم رسمي (usted)؟","Where would you hear it?":"أين ستسمعها؟"};
+const CAT={REGULAR:'منتظم',IRREGULAR:'شاذ',SCENE:'مشهد',EVENT:'حدث',INDICATIVE:'خبرية',SUBJUNCTIVE:'شك',CONTRAST:'تناقض',RESULT:'نتيجة',INFORMAL:'غير رسمي',FORMAL:'رسمي',SPAIN:'إسبانيا','LATIN AMERICA':'أمريكا اللاتينية'};
+const TL={present:'المضارع',preterite:'الماضي البسيط',imperfect:'الماضي الناقص',future:'المستقبل',conditional:'الشرطي',subjunctive:'صيغة الشك','imperfect subjunctive':'صيغة الشك الماضية','pluperfect subjunctive':'صيغة الشك (الماضي التام)','helper verb':'فعل مساعد'};
+const STA={w1:'كلمات جديدة',w2:'كلمات إضافية وأولى العبارات',gram:'مختبر القواعد (تفاعلي)',ph:'عبارات واستماع ونطق'};
+const SN=p=>isAr()?STA[p]:STEP[p];
+const LB={'Start lesson':'ابدأ الدرس',Practise:'تدرّب',Later:'لاحقا',Start:'ابدأ',Close:'إغلاق','Keep going':'تابع',Quit:'خروج','Take the jump test':'خذ اختبار القفز','Not now':'ليس الآن',Check:'تحقق',Continue:'متابعة',Skip:'تخطَّ',Next:'التالي','Back to path':'العودة إلى المسار'};
+function foot(cls,html,label,dis,face){$('#lfoot').className=cls;$('#fb').innerHTML=html;$('#lbtn').textContent=isAr()&&LB[label]||label;$('#fb').dir='auto';$('#lbtn').disabled=!!dis;const f=$('#fm');f.hidden=!face;if(face){f.src=URL_[face];f.classList.remove('hop','shake');void f.offsetWidth;f.classList.add(face==='happy'?'hop':'shake')}}
+function ready(){if(L&&L.state==='ans')$('#lbtn').disabled=!L.has()}
+const audio=t=>`<button class="play" data-play="${esc(t)}" aria-label="Play">▶</button><button class="play slow" data-play="${esc(t)}" data-slow="1" aria-label="Play slowly">SLOW</button>`;
+const bubble=(html,face)=>`<div class="scene2"><img class="sp masc" src="${URL_[face||'falcon']}" alt=""><div class="bubble">${html}</div></div>`;
+const kick=(t,cls)=>`<p class="kick ${cls||''}" dir="auto">${t}</p>`;
+const ICONURL={};const pic=(it,w)=>{const k=PICT[it.es];if(!k)return'';if(!ICONURL[k])ICONURL[k]=sprCanvas(ICONS[k],8).toDataURL();return`<img class="sp" src="${ICONURL[k]}" width="${w}" alt="">`};
+function optsHtml(O,f){return`<div class="opts">${O.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd>${f==='es'?esc(o.es):`<span class="two"><span>${M(o)}</span></span>`}</button>`).join('')}</div>`}
+function choose(B,O,onPick){let sel=-1;B.querySelectorAll('.opt,.card').forEach(b=>b.onclick=()=>{if(L.state!=='ans')return;sel=+b.dataset.i;SFX.tap();B.querySelectorAll('.opt,.card').forEach(x=>x.classList.toggle('sel',x===b));ready();onPick&&onPick(O[sel])});return()=>sel}
+function others(it,pool,f,n){const out=[];for(const x of shuf(pool)){if(out.length>=n)break;if(x.k!==it.k&&x[f]!==it[f]&&!out.some(o=>o[f]===x[f]))out.push(x)}return out}
+const near=it=>[...ALLS.filter(x=>x.k!==it.k&&(x.deck===it.deck||(it.deck.kind==='day'&&x.deck.kind==='day'&&x.deck.n<=it.deck.n&&x.deck.n>=it.deck.n-2))),...it.deck.V];
+const P6=['yo','tú','él / ella','nosotros','vosotros','ellos'];
+const teach=(label)=>{L.has=()=>true;L.grade=()=>({ok:true,teach:true});foot('',label,'Continue',false)};
+function fillSent(sent,val){const [a,b]=sent.split('___');const w=x=>x.trim()?wrapEs(x.trim()):'';return`${w(a)}${a.endsWith(' ')?' ':''}<span class="blank" id="blk">${esc(val||'?')}</span>${b.startsWith(' ')?' ':''}${w(b)}`}
+
+function show(){const e=L.q[L.i];L.state='ans';prog();foot('','','Check',true);const B=$('#lbody');L.has=()=>false;L.grade=null;$('#pop').hidden=true;
+ if(L.kind==='blitz'){$('#fb').textContent=`${L.correct} correct`;$('#lbtn').textContent='Skip';$('#lbtn').disabled=false}
+ if(e.t==='word'){const it=e.it;const key=n1(it.es.replace(/^(el|la|los|las) /,'')).split(' ')[0];const ex=it.deck.S.find(s=>n1(s.es).split(' ').includes(key));
+  B.innerHTML=kick(K('NEW WORD','كلمة جديدة'),'new')+`<div class="teach">${pic(it,96)}<div class="es">${esc(it.es)}</div><div style="display:flex;gap:10px">${audio(it.es)}</div><div class="mean">${M(it)}</div>${ex?`<div class="ex">${wrapEs(ex.es)}<span class="sub">${M(ex)}</span></div>`:''}</div>`;
+  say(it.es);teach(T('Listen, then tap Continue.','استمع، ثم اضغط متابعة.'));return}
+ if(e.t==='phrase'){const it=e.it;const parts=it.es.split(/\s+/).map(t=>{const c=t.replace(PUN,'');const h=hint(c);return`<span><b>${esc(c)}</b><small>${h?(isAr()&&h.ar?AR(h.ar):esc(h.en)):''}</small></span>`}).join('');
+  B.innerHTML=kick(K('NEW PHRASE','عبارة جديدة'),'new')+`<div class="teach"><div style="display:flex;gap:10px">${audio(it.es)}</div><div class="es" style="font-size:clamp(24px,5vw,34px)">${wrapEs(it.es)}</div><div class="brk">${parts}</div><div class="mean">${M(it)}</div></div><p class="note">${T('Tap any dotted word to hear it and see its meaning.','اضغط على أي كلمة منقّطة لتسمعها وترى معناها.')}</p>`;
+  say(it.es);teach(T('Read it, listen, then tap Continue.','اقرأ واستمع، ثم اضغط متابعة.'));return}
+ if(e.t==='snd'){const s=e.s;B.innerHTML=kick(K('SOUNDS OF SPANISH','أصوات الإسبانية'),'new')+`<div class="teach"><div class="sndbig">${esc(s.h)}</div><div class="mean">${T(s.en,s.ar)}</div><div class="exw">${s.ex.map(w=>`<button class="btn ghost sm" data-play="${esc(w)}">▶ ${esc(w)}</button>`).join('')}</div></div><p class="note">${T('Tap each word, listen and repeat it out loud.','اضغط كل كلمة، استمع وكررها بصوت عالٍ.')}</p>`;
+  say(s.ex[0]);teach(T('Listen to every example, then Continue.','استمع إلى كل مثال، ثم اضغط متابعة.'));return}
+ if(e.t==='rule'){const d=e.deck;B.innerHTML=kick(`${K('GRAMMAR LAB','مختبر القواعد')} · ${UNITS[d.u].lv}`,'new')+`<div class="q">${esc(d.t)}</div><div class="rule">${img('falcon',48)}<p>${T(d.tip,d.ta)}</p><div class="eg">${d.S.slice(0,2).map(s=>`<div>${wrapEs(s.es)} <button class="play slow" data-play="${esc(s.es)}" aria-label="Play">▶</button><span class="sub">${M(s)}</span></div>`).join('')}</div></div><p class="note">${T(`Next you will use this rule yourself in ${d.g.length} interactive drills. Every answer explains why.`,`ستطبّق هذه القاعدة بنفسك في ${d.g.length} تمارين تفاعلية، وكل إجابة تشرح السبب.`)}</p>`;
+  teach(T('Read the rule, then try it.','اقرأ القاعدة، ثم جرّبها.'));return}
+ if(e.t==='gc'){const [,verb,label,forms]=e.g;const chips=shuf(forms.map(f=>f));const fill=Array(6).fill(null);
+  B.innerHTML=kick(K('BUILD THE TABLE','ابنِ جدول التصريف'))+`<div class="q">${esc(verb)} <span class="sub">${esc(isAr()&&TL[label]||label)}</span></div><div class="ctab">${P6.map((p,i)=>`<div class="crow"><span>${p}</span><button class="slot" data-r="${i}" aria-label="${p}"></button></div>`).join('')}</div><div class="bankrow">${chips.map((c,i)=>`<button class="tile" data-c="${i}">${esc(c)}</button>`).join('')}</div><p class="note">${T('Tap a form to drop it into the highlighted row. Tap a row to clear it.','اضغط على صيغة لتضعها في السطر المحدد، واضغط على سطر لمسحه.')}</p>`;
+  const draw=()=>{const nx=fill.indexOf(null);B.querySelectorAll('.slot').forEach((s,i)=>{s.textContent=fill[i]!=null?chips[fill[i]]:'';s.className='slot'+(fill[i]!=null?' full':i===nx?' next':'')});B.querySelectorAll('.bankrow .tile').forEach(t=>t.classList.toggle('used',fill.includes(+t.dataset.c)));ready()};
+  B.querySelectorAll('.bankrow .tile').forEach(t=>t.onclick=()=>{if(L.state!=='ans')return;const r=fill.indexOf(null);if(r<0)return;fill[r]=+t.dataset.c;SFX.tap();say(chips[fill[r]]);draw()});
+  B.querySelectorAll('.slot').forEach(s=>s.onclick=()=>{if(L.state!=='ans')return;fill[+s.dataset.r]=null;draw()});draw();
+  L.has=()=>fill.every(x=>x!=null);L.grade=()=>{const bad=fill.map((c,i)=>chips[c]!==forms[i]);B.querySelectorAll('.slot').forEach((s,i)=>s.classList.add(bad[i]?'no':'ok'));return{ok:!bad.includes(true),ans:P6.map((p,i)=>`${p} ${forms[i]}`).join(' · '),drill:1}};return}
+ if(e.t==='gf'){const [,sent,opts,why,wa]=e.g;const O=shuf(opts).map(x=>({es:x,k:x}));
+  B.innerHTML=kick(K('FILL THE GAP','أكمل الفراغ'))+bubble(`<span id="fs">${fillSent(sent)}</span>`)+optsHtml(O,'es');
+  const sel=choose(B,O,o=>{$('#fs').innerHTML=fillSent(sent,o.es)});
+  L.has=()=>sel()>=0;L.grade=()=>{const full=sent.replace('___',opts[0]);return{ok:O[sel()].es===opts[0],ans:full,es:full,why,wa,drill:1}};return}
+ if(e.t==='gs'){const [,cats,items,qq]=e.g;const C=cats.split('|');const its=shuf(items);const st=Array(its.length).fill(-1);
+  B.innerHTML=kick(K('SORT IT','صنّف'))+`<div class="q" dir="auto">${T(qq,QA[qq])}</div>${its.map(([w],i)=>`<div class="srow"><b>${wrapEs(w)}</b>${C.map((c,j)=>`<button class="bk" data-r="${i}" data-c="${j}" style="--c:${j?'var(--red)':'var(--teal)'}">${esc(isAr()&&CAT[c]||c)}</button>`).join('')}</div>`).join('')}`;
+  B.querySelectorAll('.bk').forEach(b=>b.onclick=()=>{if(L.state!=='ans')return;const r=+b.dataset.r;st[r]=+b.dataset.c;SFX.tap();B.querySelectorAll(`.bk[data-r="${r}"]`).forEach(x=>x.classList.toggle('on',x===b));ready()});
+  L.has=()=>st.every(x=>x>=0);L.grade=()=>{const bad=its.filter(([w,c],i)=>st[i]!==c);return{ok:!bad.length,ans:bad.length?bad.map(([w,c])=>`${w} → ${C[c]}`).join(' · '):'',drill:1}};return}
+ if(e.t==='gx'){const [,sent,wrong,right,why,wa]=e.g;const ws=sent.split(/\s+/);let sel=-1;
+  B.innerHTML=kick(K('SPOT THE MISTAKE','اكتشف الخطأ'))+`<div class="q">${T('Tap the word that is wrong.','اضغط على الكلمة الخاطئة.')}</div><div class="fixs">${ws.map((w,i)=>`<button class="tile" data-i="${i}">${esc(w)}</button>`).join('')}</div>`;
+  B.querySelectorAll('.fixs .tile').forEach(b=>b.onclick=()=>{if(L.state!=='ans')return;sel=+b.dataset.i;SFX.tap();B.querySelectorAll('.fixs .tile').forEach(x=>x.style.background=x===b?'var(--sun)':'');ready()});
+  L.has=()=>sel>=0;L.grade=()=>{const full=ws.map(w=>w.replace(PUN,'')===wrong?w.replace(wrong,right):w).join(' ');return{ok:ws[sel].replace(PUN,'')===wrong,ans:full,es:full,why,wa,drill:1,note:`Wrong word: ${wrong} → ${right}`}};return}
+ if(e.t==='pic'){const it=e.it;const pool=ALLV.filter(x=>PICT[x.es]&&x.k!==it.k&&x.es!==it.es);const O=shuf([it,...shuf(pool).slice(0,3)]);
+  B.innerHTML=kick(K('WHICH ONE IS…?','أيّها…؟'))+`<div class="q">“${M(it)}”</div><div class="cards">${O.map((o,i)=>`<button class="card" data-i="${i}">${pic(o,72)}<span>${esc(o.es)}</span></button>`).join('')}</div>`;
+  const sel=choose(B,O,o=>say(o.es));L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].k===it.k,ans:it.es,es:it.es,mean:it});return}
+ if(e.t==='mc'){const it=e.it;if(e.dir==='es'){const O=shuf([it,...others(it,ALLV.filter(x=>Math.abs(x.u-it.u)<=1),'en',3)]);
+   B.innerHTML=kick(L.kind==='blitz'?K('QUICK! WHAT DOES IT MEAN?','بسرعة! ماذا تعني؟'):K('WHAT DOES THIS MEAN?','ماذا تعني؟'))+bubble(`<span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${pic(it,48)}${esc(it.es)} ${L.kind==='blitz'?'':audio(it.es)}</span>`)+optsHtml(O,'en');if(L.kind!=='blitz')say(it.es);
+   const sel=choose(B,O,L.kind==='blitz'?()=>{if(L.state==='ans')result(L.grade())}:null);L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].k===it.k,ans:it.en,ar:it.ar,es:it.es});return}
+  const pool=(e.pool||[]).length>1?e.pool:[...learnedV(it.deck),...it.deck.V];const O=shuf([it,...others(it,pool,'es',3)]);
+  B.innerHTML=kick(K('HOW DO YOU SAY THIS?','كيف تقول هذا؟'))+`<div class="q">“${M(it)}”</div>`+optsHtml(O,'es');const sel=choose(B,O,o=>say(o.es));L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].k===it.k,ans:it.es,es:it.es,mean:it});return}
+ if(e.t==='hear'){const it=e.it;const O=shuf([it,...others(it,e.pool||it.deck.V,'es',3)]);
+  B.innerHTML=kick(K('TAP WHAT YOU HEAR','اختر ما تسمعه'))+`<div class="prompt">${audio(it.es)}<span>Listen and pick the word</span></div>`+optsHtml(O,'es');say(it.es);const sel=choose(B,O);L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].k===it.k,ans:it.es,es:it.es,mean:it.en?it:null});return}
+ if(e.t==='bank'){const it=e.it,words=tok(it.es);
+  const dis=[...new Set(shuf(near(it).flatMap(x=>tok(x.es).map(w=>w.toLowerCase()))))].filter(w=>!words.some(v=>v.toLowerCase()===w)).slice(0,Math.min(4,2+Math.floor(words.length/3)));
+  const tiles=shuf([...words,...dis]);let picked=[];
+  B.innerHTML=kick(K('WRITE THIS IN SPANISH','اكتب هذا بالإسبانية'))+bubble(isAr()&&it.ar?AR(it.ar):wrapEn(it.en,it.es))+`<div class="ansrow" id="ar"></div><div class="bankrow">${tiles.map((w,i)=>`<button class="tile" data-i="${i}">${esc(w)}</button>`).join('')}</div><p class="note">${T('Stuck? Tap a dotted English word for a hint.','رتّب الكلمات لتكوين الجملة بالإسبانية.')}</p>`;
+  const draw=()=>{$('#ar').innerHTML=picked.map((i,p)=>`<button class="tile" data-p="${p}">${esc(tiles[i])}</button>`).join('');B.querySelectorAll('.bankrow .tile').forEach(b=>b.classList.toggle('used',picked.includes(+b.dataset.i)));$('#ar').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(L.state!=='ans')return;SFX.tap();picked.splice(+b.dataset.p,1);draw()});ready()};
+  B.querySelectorAll('.bankrow .tile').forEach(b=>b.onclick=()=>{if(L.state!=='ans')return;SFX.tap();say(tiles[+b.dataset.i]);picked.push(+b.dataset.i);draw()});
+  L.has=()=>picked.length>0;L.grade=()=>({ok:n2(picked.map(i=>tiles[i]).join(' '))===n2(it.es),ans:it.es,es:it.es});return}
+ if(e.t==='esen'){const it=e.it;const O=shuf([it,...others(it,ALLS.filter(x=>x.u===it.u),'en',2)]);
+  B.innerHTML=kick(K('WHAT DOES THIS MEAN?','ماذا تعني؟'))+bubble(`${wrapEs(it.es)}<span style="display:inline-flex;gap:8px;margin-left:8px;vertical-align:middle">${audio(it.es)}</span>`)+optsHtml(O,'en');
+  say(it.es);const sel=choose(B,O);L.has=()=>sel()>=0;L.grade=()=>({ok:O[sel()].k===it.k,ans:it.en,ar:it.ar,es:it.es});return}
+ if(e.t==='listen'){const it=e.it;B.innerHTML=kick(K('TYPE WHAT YOU HEAR','اكتب ما تسمعه'))+`<div class="prompt">${audio(it.es)}<span id="reveal"><button class="btn sm ghost" id="rv">Can't listen? Show text</button></span></div><input class="t" id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe en español…" aria-label="Your answer">`;
+  say(it.es);$('#rv').onclick=()=>{$('#reveal').innerHTML=wrapEs(it.es)};const ti=$('#ti');ti.oninput=ready;setTimeout(()=>ti.focus(),50);
+  L.has=()=>ti.value.trim().length>0;L.grade=()=>typed(ti.value,it);return}
+ if(e.t==='match'){const its=e.its;const Lf=shuf(its),R=shuf(its);let a=null,left=its.length;
+  B.innerHTML=kick(K('TAP THE MATCHING PAIRS','صِل الأزواج المتطابقة'))+`<div class="pair"><div class="opts">${Lf.map(x=>`<button class="opt" data-k="${esc(x.k)}" data-s="l">${esc(x.es)}</button>`).join('')}</div><div class="opts">${R.map(x=>`<button class="opt" data-k="${esc(x.k)}" data-s="r"><span class="two"><span>${M(x)}</span></span></button>`).join('')}</div></div>`;
+  B.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(L.state!=='ans')return;if(b.dataset.s==='l')say(byKey[b.dataset.k].es);else SFX.tap();if(!a||a.dataset.s===b.dataset.s){if(a)a.classList.remove('sel');a=b;b.classList.add('sel');return}
+   if(a.dataset.k===b.dataset.k){[a,b].forEach(x=>{x.classList.remove('sel');x.classList.add('ok');x.disabled=true});a=null;tone([[700+left*60,.07,0,'triangle']]);if(--left===0)result({ok:true,ans:'All pairs matched'})}
+   else{const x=a;[x,b].forEach(y=>{y.classList.remove('sel');y.classList.add('no')});SFX.bad();setTimeout(()=>[x,b].forEach(y=>y.classList.remove('no')),450);a=null}});
+  foot('',T('Match all the pairs.','صِل كل الأزواج.'),'Check',true);return}
+ if(e.t==='speak'){const it=e.it;let heard='',part='';
+  B.innerHTML=kick(K('SAY THIS OUT LOUD','قل هذا بصوت عالٍ'))+bubble(`${wrapEs(it.es)}<span class="sub">${M(it)}</span>`)+`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">${audio(it.es)}<button class="btn" id="mic" style="--c:var(--teal)">Tap to speak</button><button class="btn ghost sm" id="skipS">Can't speak now</button></div><div class="heard" id="hd" aria-live="polite"></div>`;
+  const upd=()=>{$('#hd').textContent=(heard+' '+part).trim()||'…';ready()};
+  micCb={fin:t=>{heard=(heard+' '+t).trim();part='';upd()},part:t=>{part=t;upd()},state:s=>{const m=$('#mic');if(m)m.textContent=s==='listening'?'Listening… tap to stop':'Tap to speak'}};
+  $('#mic').onclick=()=>{if(micState==='listening'){dict.stop().catch(()=>{});return}heard='';part='';upd();dict.start().catch(err=>{toast(err&&err.code==='not_granted'?'Microphone not allowed. Skip this one.':'Mic unavailable right now.')})};
+  $('#skipS').onclick=()=>{stopMic();L.total--;next()};
+  L.has=()=>(heard+part).trim().length>0;L.grade=()=>{stopMic();const want=n1(it.es).split(' '),got=n1(heard+' '+part).split(' ');const hit=want.filter(w=>got.includes(w)).length;return{ok:hit/want.length>=.7,ans:it.es,es:it.es,note:`I heard: “${(heard+' '+part).trim()}”`}};return}
+}
+function typed(v,it){const a=n2(v),b=n2(it.es);const base={ans:it.es,es:it.es,mean:it};if(a===b)return{ok:true,...base};
+ if(n1(v)===n1(it.es))return{ok:true,...base,note:'Watch the accents: '+it.es};
+ if(lev(n1(v),n1(it.es))<=Math.max(1,Math.floor(b.length/18)))return{ok:true,...base,note:'Small typo. Exact form: '+it.es};
+ return{ok:false,...base}}
+function stopMic(){micCb=null;if(dict&&micState==='listening')dict.stop().catch(()=>{})}
+
+function react(ok){document.querySelectorAll('#lbody .masc').forEach(m=>{m.src=URL_[ok?'happy':'sad'];m.classList.remove('hop','shake');void m.offsetWidth;m.classList.add(ok?'hop':'shake')})}
+function result(r){const e=L.q[L.i];L.state='fb';
+ if(r.teach){L.prog++;next();return}
+ const it=e.it,blitz=L.kind==='blitz';
+ if(r.ok){L.correct++;L.prog++;L.combo++;if(L.kind==='review'&&it&&S.mist[it.k])S.mist[it.k]--;SFX.ok()}
+ else{L.wrong++;L.combo=0;SFX.bad();if(!blitz){L.hearts--;L.q.push({...e});if(it&&(it.t==='v'||it.t==='s'))S.mist[it.k]=(S.mist[it.k]||0)+1}}
+ prog();react(r.ok);
+ if(blitz){foot(r.ok?'ok':'bad',`<b>${r.ok?'¡Sí!':'No'}</b>${esc(r.es)} = ${esc(r.ans)}`,'Next',false);setTimeout(()=>{if(L&&L.state==='fb')next()},r.ok?380:900);return}
+ const m=r.mean||(it&&it.t==='s'?it:null);const meaning=m?`<br>${M(m)}`:(r.ans&&!r.drill?' · '+(isAr()&&r.ar?AR(r.ar):esc(r.ans)):'');
+ const why=r.why?`<br><small>${T(r.why,r.wa)}</small>`:'';
+ const praise=L.combo>=3?K(`${L.combo} IN A ROW!`,`${L.combo} على التوالي!`):pick(['¡Muy bien!','¡Perfecto!','¡Genial!','¡Eso es!','¡Olé!']);
+ let html;
+ if(r.ok)html=`<b>${praise}</b>${r.note&&!r.drill?esc(r.note)+'<br>':''}${e.t==='match'||(r.drill&&!r.es)?'':esc(r.es||'')+(r.drill?'':meaning)}${why}`;
+ else html=`<b>${K('Correct answer:','الإجابة الصحيحة:')}</b>${r.ar&&isAr()?AR(r.ar):esc(r.ans)}${r.note?'<br>'+esc(r.note):''}${!r.ar&&!r.drill&&m&&r.ans!==m.en?`<br>${M(m)}`:''}${why}`;
+ foot(r.ok?'ok':'bad',html,'Continue',false,r.ok?'happy':'sad');
+ if(r.es&&(e.t==='bank'||e.t==='listen'||r.drill||!r.ok))setTimeout(()=>say(r.es),250);
+ $('#lbtn').focus();}
+function next(){L.i++;if(L.hearts<=0)return end(false);if(L.i>=L.q.length)return end(true);show()}
+function confetti(){const cols=['#d8432e','#ffc83d','#138a8a','#2f6fd6','#fff6e3'];for(let i=0;i<28;i++){const c=document.createElement('i');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=pick(cols);c.style.animationDelay=Math.random()*.6+'s';document.body.append(c);setTimeout(()=>c.remove(),2600)}}
+function end(pass){if(L.tick)clearInterval(L.tick);L.state='end';if(pass)$('#lprog').style.width='100%';const acc=Math.round(100*L.correct/Math.max(1,L.correct+L.wrong));
+ let xp=pass?10+L.correct+(L.hearts===L.mh?5:0):Math.floor(L.correct/2);const secs=Math.round((Date.now()-L.t0)/1000);
+ let title=pass?'¡Lección completada!':'Sin vidas · No hearts left',msg=pass?'':K('Your mistakes went to Review. Try the lesson again.','أخطاؤك أضيفت إلى المراجعة. أعد الدرس.');
+ if(pass&&L.kind==='deck'){const {deck,li}=L.arg;const of=plan(deck).length;if(li>=lesOf(deck.id)){S.les[deck.id]=Math.min(of,li+1);if(S.les[deck.id]===of){if(deck.kind==='day')S.done[deck.n]=Math.max(S.done[deck.n]||0,acc);title=deck.kind==='day'?`¡Día ${deck.n} completado!`:'¡Tema completado!';msg=K(`You finished every lesson of “${deck.t}”.`,`أنهيت كل دروس «${deck.t}».`)}else msg=K(`Lesson ${li+1} of ${of} done: ${STEP[plan(deck)[li]]}. Next: ${STEP[plan(deck)[li+1]]}.`,`أنهيت الدرس ${li+1} من ${of}: ${STA[plan(deck)[li]]}. التالي: ${STA[plan(deck)[li+1]]}.`)}}
+ if(pass&&L.kind==='sounds'){S.snd=1;title='¡Ya suenas español!';msg='You know the sounds. Day 1 is next.'}
+ if(L.kind==='gram'&&pass)title='¡Gramática dominada!';
+ if(L.kind==='jump'){if(pass){for(let n=1;n<=L.arg*5;n++){if(!isDone(n))S.done[n]=80;S.les[n]=4}S.snd=1;title='¡Salto conseguido!';msg=`${UNITS[L.arg].n} is unlocked.`}else msg='Not this time. Work through the earlier days, or try again later.'}
+ if(L.kind==='review'&&pass)title='¡Repaso hecho!';
+ if(L.kind==='blitz'){xp=L.correct;title='¡Tiempo!';const rec=L.correct>(S.best||0);if(rec)S.best=L.correct;msg=`${L.correct} right in 60 seconds.${rec?' New best!':''}`}
+ bump(xp);if(pass){SFX.win();confetti()}else SFX.bad();
+ $('#lbody').innerHTML=`<div class="endbox">${img(pass?'happy':'sad',128)}<div class="q">${esc(title)}</div><p dir="auto">${esc(msg)}</p><div class="stats"><div>XP<b>+${xp}</b></div><div>${K('Accuracy','الدقة')}<b>${acc}%</b></div><div>${K('Time','الوقت')}<b>${Math.floor(secs/60)}:${pad(secs%60)}</b></div></div></div>`;
+ foot(pass?'ok':'bad','',pass?'Continue':'Back to path',false);$('#lbtn').focus()}
+
+$('#lbtn').onclick=()=>{if(!L)return;if(L.kind==='blitz'&&L.state==='ans'){next();return}if(L.state==='ans'){if(L.has()&&L.grade)result(L.grade())}else if(L.state==='fb')next();else close()};
+$('#lx').onclick=()=>modal('<h2 class="px">Quit lesson?</h2><p>Progress in this lesson will be lost.</p>',[['Keep going',null,'var(--teal)'],['Quit',close]]);
+document.addEventListener('keydown',ev=>{if(!$('#modal').hidden&&ev.key==='Escape'){$('#modal').hidden=true;return}
+ if(!L)return;const ae=document.activeElement;
+ if(ev.key==='Enter'&&!(ae&&(ae.tagName==='BUTTON'||ae.classList.contains('w')))){ev.preventDefault();$('#lbtn').click()}
+ if(/^[1-4]$/.test(ev.key)&&!(ae&&ae.tagName==='INPUT')){const b=$(`#lbody [data-i="${+ev.key-1}"]:is(.opt,.card)`);if(b)b.click()}});
+$('#lbody').addEventListener('click',ev=>{const b=ev.target.closest('[data-play]');if(b)say(b.dataset.play,!!b.dataset.slow)});
+
+/* ---------- Path, topics, practice ---------- */
+function openDeck(deck){SFX.tap();const P=plan(deck),ls=lesOf(deck.id),done=deckDone(deck);const li=done?Math.floor(Math.random()*P.length):Math.min(ls,P.length-1);
+ const head=deck.kind==='day'?`DAY ${deck.n} · ${UNITS[deck.u].lv}`:`TOPIC · ${deck.lv||''}`;
+ modal(`<p class="kick">${esc(head)} · ${done?'COMPLETE':'LESSON '+(li+1)+' OF '+P.length}</p><h2 class="px" style="margin-top:8px;line-height:1.4">${esc(deck.t)}</h2>${deck.en?`<p>${T(deck.en,deck.ta)}</p>`:''}<ol>${P.map((p,i)=>`<li${i===li?' style="font-weight:700"':''} dir="auto">${i<ls||done?'✓ ':''}${esc(SN(p))}</li>`).join('')}</ol><p class="note">${deck.V.map(x=>esc(x.es)).join(' · ')}</p>`,[[done?'Practise':'Start lesson',()=>start('deck',{deck,li})],['Later']]);}
+$('#nodes').addEventListener('click',ev=>{const g=ev.target.closest('[data-guide]');if(g){const u=+g.dataset.guide;modal(`<h2 class="px">${UNITS[u].n} guide</h2>`+D.filter(d=>d.u===u).map(d=>`<p><b>Day ${d.n} · ${esc(d.t)}</b><br>${T(d.tip,d.ta)}</p>`).join(''),[['Close']]);return}
+ if(ev.target.closest('[data-snd]')){SFX.tap();modal(`<p class="kick">START HERE · ابدأ هنا</p><h2 class="px" style="margin-top:8px">Sounds of Spanish</h2><p>${T('Learn how Spanish letters sound before your first words: vowels, ñ, rr, j, the silent h and stress. Many are easy for Arabic speakers.','تعلّم نطق الحروف الإسبانية قبل كلماتك الأولى: أحرف العلة، ñ، rr، j، الـ h الصامتة والنبر. كثير منها سهل على متحدثي العربية.')}</p>`,[['Start',()=>start('sounds'),'var(--teal)'],['Later']]);return}
+ const b=ev.target.closest('[data-day]');if(!b)return;const n=+b.dataset.day,d=D[n-1];
+ if(!unlocked(n)){SFX.tap();if((n-1)%5===0)modal(`<h2 class="px">Jump to ${UNITS[d.u].lv}?</h2><p>Already know some Spanish? Pass a 10-question test from the earlier units with 3 hearts to unlock ${esc(UNITS[d.u].n)}.</p>`,[['Take the jump test',()=>start('jump',d.u),'var(--teal)'],['Not now']]);else toast('Finish the day before this one first.');return}
+ openDeck(d)});
+document.addEventListener('click',ev=>{const p=ev.target.closest('[data-deck]');if(p&&DECKS[p.dataset.deck])openDeck(DECKS[p.dataset.deck]);const g=ev.target.closest('[data-gym]');if(g&&DECKS[g.dataset.gym])start('gram',DECKS[g.dataset.gym])});
+$('#revBtn').onclick=()=>start('review');
+$('#blitzBtn').onclick=()=>start('blitz');
+$('#wq').oninput=renderWords;
+$('#words').addEventListener('click',ev=>{const b=ev.target.closest('[data-say]');if(b&&byKey[b.dataset.say])say(byKey[b.dataset.say].es)});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{SFX.tap();document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+b.dataset.v)});
+
+/* ---------- AI lesson maker ---------- */
+let making=false;
+const clean=x=>String(x==null?'':x).replace(/[=|<>]/g,'').replace(/\s+/g,' ').trim().slice(0,160);
+async function makeLesson(topic){if(!smp||making)return;making=true;$('#mkbtn').disabled=true;const cu=curUnit(),lv=UNITS[cu].lv;
+ $('#mknote').textContent=`Claude is writing a ${lv} lesson about “${topic}”…`;
+ const prompt=`Create a Spanish mini-lesson for an Arabic-speaking learner at CEFR level ${lv} about this topic: "${topic}".
+Return only JSON in exactly this shape:
+{"title_es":"","title_en":"","title_ar":"","words":[{"es":"","en":"","ar":""}],"phrases":[{"es":"","en":"","ar":"","gloss":[{"es":"","en":"","ar":""}]}]}
+Rules: exactly 8 words, the most useful ones for this topic; nouns include el or la. Exactly 6 phrases of 4 to 9 words in natural Spanish at level ${lv}, each using at least one of the 8 words, simpler first and harder last. "gloss" lists every word of its phrase in order, without punctuation, with a short meaning in that context. Arabic is Modern Standard Arabic. Never use the characters = or |. If the topic is not suitable for a language lesson, pick the closest suitable everyday topic.`;
+ try{let data;if(typeof smp.json==='function')data=await smp.json(prompt,{modelTier:'default'});else{const r=await smp(prompt,{modelTier:'default'});const m=r.text.match(/\{[\s\S]*\}/);data=JSON.parse(m?m[0]:'{}')}
+  const words=(data&&Array.isArray(data.words)?data.words:[]).filter(w=>w&&w.es&&w.en).slice(0,8).map(w=>[clean(w.es),clean(w.en),clean(w.ar)]);
+  const ph=(data&&Array.isArray(data.phrases)?data.phrases:[]).filter(p=>p&&p.es&&p.en).slice(0,6);
+  if(words.length<8||ph.length<6)throw{code:'shape'};
+  const rec={id:Date.now().toString(36),t:clean(data.title_es)||clean(topic),en:clean(data.title_en)||clean(topic),ta:clean(data.title_ar),lv,u:cu,v:words,s:ph.map(p=>[clean(p.es),clean(p.en),clean(p.ar)]),g:ph.flatMap(p=>Array.isArray(p.gloss)?p.gloss:[]).filter(g=>g&&g.es&&g.en).slice(0,80).map(g=>[clean(g.es).replace(PUN,''),clean(g.en),clean(g.ar)])};
+  S.ai=[rec,...(S.ai||[])].slice(0,8);loadAI();save();renderTopics();$('#mkin').value='';$('#mknote').textContent='Your lesson is ready. It teaches every word before testing it.';openDeck(DECKS['a'+rec.id]);
+ }catch(err){$('#mknote').textContent=err&&err.code==='rate_limited'?'Claude is busy. Wait a minute and try again.':err&&err.code==='not_granted'?'Claude was not allowed in this view.':'That lesson did not come out right. Try again or rephrase the topic.'}
+ making=false;$('#mkbtn').disabled=false}
+$('#mkform').addEventListener('submit',ev=>{ev.preventDefault();const t=$('#mkin').value.trim();if(t)makeLesson(t)});
+
+/* ---------- Tutor ---------- */
+const TOPICS=[["Café en Madrid","ordering at a café in Madrid"],["Presentarte","introducing yourself and your family"],["En el aeropuerto","problems at the airport"],["Tu último viaje","telling a story about your last trip in the past tense"],["Entrevista de trabajo","a formal job interview using usted"],["Debate: teletrabajo","a C1-level debate on remote work with nuanced arguments"]];
+let topic=0,chat=[],busy=false;
+$('#chips').innerHTML=TOPICS.map((t,i)=>`<button type="button" data-t="${i}" aria-pressed="${i===0}">${esc(t[0])}</button>`).join('');
+$('#chips').onclick=ev=>{const b=ev.target.closest('[data-t]');if(!b||busy)return;topic=+b.dataset.t;chat=[];$('#chips').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawChat();ask(true)};
+function drawChat(){$('#chat').innerHTML='';chat.forEach(m=>{const d=document.createElement('div');d.className='msg '+m.r;d.textContent=m.t;$('#chat').append(d)});$('#chat').scrollTop=1e6}
+async function ask(opening){if(!smp||busy)return;busy=true;$('#tsend').disabled=true;
+ const lv=UNITS[curUnit()].lv;
+ const convo=chat.map(m=>(m.r==='me'?'Learner: ':'Tutor: ')+m.t).join('\n');
+ const prompt=`You are Rashedingo, a warm pixel-falcon Spanish tutor. The learner's level is ${lv} (CEFR). Scene: ${TOPICS[topic][1]}.
+Rules: write ONLY in Spanish pitched at ${lv}, 1 to 3 short sentences, and end with a question that keeps the conversation going. ${opening?'Open the conversation with one line that sets the scene.':'If the learner\'s last message has errors, add one final line starting with "✏️ " that gives the corrected sentence followed by a very short explanation in '+(isAr()?'Arabic':'English')+'. If it has no errors, add no such line.'}
+Conversation so far:
+${convo||'(none yet)'}
+Write only the tutor's next message.`;
+ const m={r:'bot',t:'…'};chat.push(m);drawChat();const el=$('#chat').lastElementChild;
+ try{const res=await smp(prompt,{cache:false,modelTier:'quick',onText:({text})=>{el.textContent=text;$('#chat').scrollTop=1e6}});m.t=res.text.trim();el.textContent=m.t}
+ catch(err){m.t=err&&err.code==='rate_limited'?'Demasiadas preguntas. Wait a minute and try again.':'The tutor could not answer just now.';el.textContent=m.t;if(err&&err.code==='not_granted'){$('#tnote').textContent='The tutor was not allowed in this view.'}}
+ busy=false;$('#tsend').disabled=false}
+$('#tform').addEventListener('submit',ev=>{ev.preventDefault();const v=$('#tin').value.trim();if(!v||busy||!smp)return;chat.push({r:'me',t:v});$('#tin').value='';drawChat();ask(false)});
+$('#tmic').onclick=()=>{if(!dict)return;if(micState==='listening'){dict.stop().catch(()=>{});return}
+ micCb={fin:t=>{$('#tin').value=($('#tin').value+' '+t).trim()},part:()=>{},state:s=>{$('#tmic').classList.toggle('on',s==='listening')}};dict.start().catch(()=>toast('Mic unavailable right now.'))};
+
+
+
+/* ---------- Capabilities ---------- */
+const use=n=>(typeof claude!=='undefined'&&claude.use)?claude.use(n).catch(()=>null):Promise.resolve(null);
+use('sample').then(s=>{smp=s;if(s){$('#tnote').textContent='The tutor runs on Claude in this view. Pick a scene to start, or just type.';$('#mknote').textContent='Lessons are written by Claude at your current level.'}else{$('#tnote').textContent='The AI tutor is not available in this view. Everything else works in your browser.';$('#mknote').textContent='The lesson maker needs Claude, which is not available in this view. The 10 packs above always work.';['#tsend','#tin','#mkbtn','#mkin'].forEach(s=>$(s).disabled=true)}});
+use('tts').then(t=>{tts=t});
+use('dictation').then(d=>{dict=d;if(!d)return;$('#tmic').hidden=false;d.onFinal(({text})=>micCb&&micCb.fin(text));d.onPartial(({text})=>micCb&&micCb.part(text));d.onState(({state})=>{micState=state;micCb&&micCb.state(state);if(state!=='listening')$('#tmic').classList.remove('on')})});
+(async()=>{try{const db=await use('db');const us=await use('user');if(!db||!us)return;const id=await us.id();if(!id)return;const ref=db.collection('data/users/'+id).doc('progress');
+ const snap=await Promise.race([ref.get(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),10000))]);dbRef=ref;
+ if(snap.exists){const r=snap.data();if(r&&r.v===1&&(r.upd||0)>(S.upd||0)){S={...S,...JSON.parse(JSON.stringify(r))};fix();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!L)render()}else if((S.upd||0)>((r&&r.upd)||0))queueRemote()}
+ else if(!snap.metadata||!snap.metadata.fromCache){if(S.upd)queueRemote()}
+ $('#sync').textContent='Progress syncs to your account across devices.'}catch(e){}})();
+
+applyLang();render();
+if(!S.lang)modal('<h2 class="px">Choose your language · اختر لغتك</h2><p>Meanings and explanations will show in one language only. You can switch any time with the button at the top.</p><p dir="rtl">ستظهر المعاني والشروحات بلغة واحدة فقط، ويمكنك التغيير في أي وقت من الزر في الأعلى.</p>',[['English',()=>setLang('en'),'var(--teal)'],['العربية',()=>setLang('ar')]]);
+}
+</script>
+</body>
+</html>
